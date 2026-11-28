@@ -1,0 +1,10 @@
+# Defaults for the shared core. Relative paths resolve against the repo root.
+# Override with HYPO_DATA_ROOT / HYPO_RUNS_DIR, or pass a YAML to load_config().
+data_root: /data/ecephys/Shai_Daniel_12032026   # read-only recordings
+runs_root: runs                                 # outputs: runs/<hypothesis>/<run-id>/
+min_free_gb: 5                                  # refuse to write if /home has less
+bin_width_s: 0.05                               # preprocessed bin width (20 Hz)
+gpu:
+  max_gpus: 1
+  memory_fraction: 0.4
+seed: 0

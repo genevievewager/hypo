@@ -1,0 +1,8 @@
+# torch==2.9.1 (CUDA 12.8 build) is NOT installed by pip here: it is reused from
+# /opt/venvs/main via a .pth file in .venv (see README). Listed for the record.
+torch==2.9.1
+numpy==2.3.5
+pandas==2.3.3
+scipy==1.16.3
+PyYAML==6.0.3
+pytest==9.2.0

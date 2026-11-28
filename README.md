@@ -1,0 +1,38 @@
+# hypo
+
+Shared core for five hypothesis agents (H8, H4, H7, H6, H2). Plan: `docs/hypothesis-selection.md`.
+
+## Layout
+- `core/` shared code: `config` (+ `config.yaml`), `data` (read-only session adapter), `metrics`, `runlog` (run logger and `start_run`), `seed` (`seed_everything`, `limit_gpu`), `disk`. Hypothesis agents import it and must not edit it.
+- `hypotheses/<H>/` one folder per hypothesis, each with its own branch `hyp/<H>`.
+- `tests/`, `scripts/smoke_core.py`, `docs/`.
+- `runs/<hypothesis>/<run-id>/` outputs (gitignored). `external/` read-only reference clones, e.g. `external/spatial_predictive_RL` (gitignored).
+
+Everything lives inside this folder: venv, caches, outputs, external clones.
+
+## Setup
+The venv is `/home/gmwager/projects/hypo/.venv`. It reuses the system torch 2.9.1 (CUDA 12.8) from `/opt/venvs/main` through a `.pth` file, so torch is not installed twice. `/home` is nearly full (check with `df -h /home`); keep caches inside the repo.
+
+```bash
+cd /home/gmwager/projects/hypo
+export PIP_CACHE_DIR=$PWD/.cache/pip UV_CACHE_DIR=$PWD/.cache/uv
+uv venv --system-site-packages --python /usr/bin/python3.12 .venv
+echo /opt/venvs/main/lib/python3.12/site-packages > .venv/lib/python3.12/site-packages/system_main.pth
+uv pip install --python .venv/bin/python --no-deps -e . pytest==9.2.0   # numpy/pandas/scipy/PyYAML/torch come from /opt/venvs/main
+source .venv/bin/activate
+python -m pytest -q
+python scripts/smoke_core.py            # writes runs/core-smoke/<session>/
+```
+
+`requirements.txt` pins the versions in use (torch/numpy/pandas/scipy/PyYAML come from the system env; they match the pins).
+
+## Rules
+- Recordings at `/data/ecephys/Shai_Daniel_12032026` are read-only. Use `core.data.Session`; never copy them into the repo or write there.
+- One GPU at most, memory capped at 0.4: `core.seed.limit_gpu(device, 0.4)`. Another user's jobs share both GPUs; never touch processes you did not start.
+- Check free space before large writes (`core.disk.require_free_space`; `RunLogger` does this, default 5 GB).
+- Seeded runs: `run = core.start_run("H8", seed=0)` then `run.logger.log/metrics/summary`.
+
+## Data notes (see `core/data.py`)
+- 73 sessions, 20 Hz (0.05 s bins), 16 to 860 units per session, 41 to 72 min. Sorted output (`Clusters.mat`, `clusters_dataset.csv`) exists for all.
+- `dataset.csv` and `spike_count_rect` are a centered 0.25 s window sum: non-causal. Use `Session.binned_counts()` (raw bins) or `Session.spike_times()` for causal models.
+- `data_loader.py` and `preprocess.py` in the data folder are one-line wrappers importing a `utils` package that is not included; they cannot run here.

@@ -1,0 +1,12 @@
+[project]
+name = "hypo"
+version = "0.1.0"
+description = "Shared core for the hippocampal BCI hypothesis agents (H8, H4, H7, H6, H2)"
+requires-python = ">=3.12"
+
+[tool.setuptools]
+packages = ["core"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
