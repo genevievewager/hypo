@@ -1,4 +1,4 @@
-"""Core smoke test: read one H8 session read-only, write a small summary to runs/core-smoke/.
+"""Core smoke test: read one prediction-hypothesis session read-only, write a small summary to runs/core-smoke/.
 Usage: python scripts/smoke_core.py [session] [--survey]"""
 import json
 import sys

@@ -1,5 +1,17 @@
 # Hippocampal BCI project: selection of 5 of 10 hypotheses
 
+## Names (cross-reference)
+
+The five picks are now named by one word in code, folders and branches (`hypotheses/<word>/`, branch `hyp/<word>`, `runs/<word>/`). This document keeps the original H# ids.
+
+| H# | Name | Tests |
+|---|---|---|
+| H8 | `prediction` | A causal dynamics model predicts upcoming spikes beyond static temporal filtering |
+| H4 | `transitions` | Natural-order A to B transitions versus the B to A control |
+| H7 | `covariance` | Bidirectional covariance control of two ensembles |
+| H6 | `coupling` | Population coupling predicts selective single-cell control |
+| H2 | `goalshift` | A new goal changes state selection before representation geometry |
+
 ## Selection
 
 | Rank | Hypothesis | One-line role |

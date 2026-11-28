@@ -1,10 +1,10 @@
 # hypo
 
-Shared core for five hypothesis agents (H8, H4, H7, H6, H2). Plan: `docs/hypothesis-selection.md`.
+Shared core for five hypothesis agents (`prediction`, `transitions`, `covariance`, `coupling`, `goalshift`). Plan: `docs/hypothesis-selection.md`.
 
 ## Layout
 - `core/` shared code: `config` (+ `config.yaml`), `data` (read-only session adapter), `metrics`, `runlog` (run logger and `start_run`), `seed` (`seed_everything`, `limit_gpu`), `disk`. Hypothesis agents import it and must not edit it.
-- `hypotheses/<H>/` one folder per hypothesis, each with its own branch `hyp/<H>`.
+- `hypotheses/<word>/` one folder per hypothesis, each with its own branch `hyp/<word>`. The old H# ids map to words in `docs/hypothesis-selection.md`.
 - `tests/`, `scripts/smoke_core.py`, `docs/`.
 - `runs/<hypothesis>/<run-id>/` outputs (gitignored). `external/` read-only reference clones, e.g. `external/spatial_predictive_RL` (gitignored).
 
@@ -30,9 +30,9 @@ python scripts/smoke_core.py            # writes runs/core-smoke/<session>/
 - Recordings at `/data/ecephys/Shai_Daniel_12032026` are read-only. Use `core.data.Session`; never copy them into the repo or write there.
 - One GPU at most, memory capped at 0.4: `core.seed.limit_gpu(device, 0.4)`. Another user's jobs share both GPUs; never touch processes you did not start.
 - Check free space before large writes (`core.disk.require_free_space`; `RunLogger` does this, default 5 GB).
-- Seeded runs: `run = core.start_run("H8", seed=0)` then `run.logger.log/metrics/summary`.
+- Seeded runs: `run = core.start_run("prediction", seed=0)` then `run.logger.log/metrics/summary`.
 
 ## Data notes (see `core/data.py`)
 - 73 sessions, 20 Hz (0.05 s bins), 16 to 860 units per session, 41 to 72 min. Sorted output (`Clusters.mat`, `clusters_dataset.csv`) exists for all.
 - `dataset.csv` and `spike_count_rect` are a centered 0.25 s window sum: non-causal. Use `Session.binned_counts()` (raw bins) or `Session.spike_times()` for causal models.
-- `data_loader.py` and `preprocess.py` in the data folder are one-line wrappers importing a `utils` package that is not included; they cannot run here.
+- `data_loader.py` and `preprocess.py` in the data folder are one-line wrappers importing a `utils` package that is not included; they cannot run here. Details and what was found elsewhere: `docs/data-notes.md`.

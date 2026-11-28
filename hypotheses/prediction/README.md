@@ -1,10 +1,10 @@
-# H8: Causal dynamics model predicts future spikes
+# prediction (was H8): Causal dynamics model predicts future spikes
 
 **Hypothesis.** A causal LDS predicts held-out near-future hippocampal spikes better than a static latent model given the same spike history through a matched causal filter. Score future-spike prediction and position decoding separately, on contiguous held-out data with matched behavioral covariates and latency. Data: the preprocessed sessions via `core.data`; use raw 0.05 s bins or spike times, not the centered `dataset.csv` counts.
 
-**Owner branch:** `hyp/H8` (created by the H8 agent; not pushed from here).
+**Owner branch:** `hyp/prediction` (created by the prediction agent; not pushed from here).
 
 Code goes here, not in `core/`. Import shared code with `from core import ...`; do not edit `core/`.
-Outputs go to `runs/H8/<run-id>/` (use `core.start_run("H8", seed=...)`).
+Outputs go to `runs/prediction/<run-id>/` (use `core.start_run("prediction", seed=...)`).
 
 Status: placeholder, no code yet.
