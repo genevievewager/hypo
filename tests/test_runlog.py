@@ -31,8 +31,8 @@ def test_logger_refuses_existing_run_and_low_disk(tmp_path):
 
 
 def test_seed_reproducible(tmp_path):
-    a = start_run("goalshift", seed=5, run_id="a", root=tmp_path).rng.random(3)
-    b = start_run("goalshift", seed=5, run_id="b", root=tmp_path).rng.random(3)
+    a = start_run("context", seed=5, run_id="a", root=tmp_path).rng.random(3)
+    b = start_run("context", seed=5, run_id="b", root=tmp_path).rng.random(3)
     assert np.allclose(a, b)
     assert np.allclose(seed_everything(1).random(2), seed_everything(1).random(2))
 

@@ -1,0 +1,86 @@
+# Spec: `prediction` (H8, secondary arm N8)
+
+Status: draft for user review. Shared rules: [README](README.md). Branch `hyp/prediction`; code `hypotheses/prediction/`; outputs `runs/prediction/`.
+
+## 1. Hypothesis
+
+**Primary (H8).** In MEC/SUB/LEC/PARA population activity during free foraging, a causal linear dynamical model (LDS) predicts held-out spike counts 50 ms ahead better than a static latent model given the same spike history through its best causal filter, the same latent dimension budget, the same readout and the same causal behavioral covariates. The gain is in future-spike likelihood beyond behavior, not only in position decoding.
+
+**Secondary (N8).** The next-state map (the transition operator of the latent dynamics) depends on context: the same current state is followed by different next states in room B than in room A, more than in A' (the return to room A) than in A. In the model, RL training changes the next-state map at matched current state, in proportion to `rnn_rl_lr`.
+
+## 2. Model-simulation arm
+
+Uses `external/spatial_predictive_RL/code/model/ratinabox_v11.py` unmodified, with `FIG2_BASE` (README section 6).
+
+- **Cohort.** Seeds 0-19 x `--rnn_rl_lr` in {0, 2e-6, 5e-5, 2e-4} (80 runs). Everything else is `FIG2_BASE`. Keep `replay_c1_pred` and `replay_c1_postrl` activations, behavior files and checkpoints; prune the rest.
+- **Activity.** The 50,000-step frozen replay through pre-RL (`replay_c1_pred`) and post-RL (`replay_c1_postrl`) weights, on the identical (observation, action) trajectory. Convert to counts with the shared noise recipe (`sigma_g = 0.2`), using the same noise seed for pre and post so that differences come from weights only. Train segment: steps 0-39,899; gap 100 steps; test segment: steps 40,000-49,999.
+- **H8 positive control.** On pre-RL noisy activity, the same LDS-vs-static comparison as in the data (section 3). The RNN has recurrence and a slow trace, so the LDS should win; this gives the expected sign and an effect-size scale in bits/spike.
+- **N8 test.** Fit the LDS on the pre-RL train segment. On the test segment, compute for pre-RL and post-RL activity the held-out log-likelihood gain from refitting the dynamics (`A`, `Q`) with emissions refit freely, against a model whose dynamics are fixed to the pre-RL fit and only emissions are refit (section 4). The N8 sim statistic is `G_post - G_pre`.
+- **Null and controls.** `rnn_rl_lr = 0`: post-RL replay is bit-identical to pre-RL, so `G_post - G_pre` must be exactly 0 (sanity check; any nonzero value is a pipeline bug). Dose-response across the four learning rates is the positive control. A noise-only control: two independent noise draws on pre-RL activity give the null spread of `G`.
+- **Extension needed.** None to the model. Needs the README noise recipe and loading of the replay parquet files (pre-launch core items).
+
+## 3. Real-data arm
+
+- **Sessions.** `primary_sessions("dev")` (45) for development; `primary_sessions("test")` (17) once, after the plan lock.
+- **Units.** Default `UnitRule` with per-epoch rates on A, B, A'; duplicate pairs removed (README interim rule). Pooled regions; per-region results secondary.
+- **Binning.** `Session.binned_counts()` 50 ms; model input `y_t = sqrt(counts_t)`, z-scored per unit with training-fold statistics. Causal behavior at t: room-specific 5x5 B-spline basis over valid X, Y; `log(1 + V)`; `cos HD`, `sin HD`; epoch indicator.
+- **Models** (fit per session, per fold, on `within_epoch_folds(n_folds=5, gap_s=1.0)` training bins):
+  - Dynamic: Gaussian LDS on `y`, EM initialised from FA (seed 0), causal Kalman filter gives `x_{t|t}`; forecast `x_{t+k|t} = A^k x_{t|t}`.
+  - Static: FA on causally filtered `y` (exponential kernel, time constant `tau`) gives `z_t`; forecast `z_{t+k|t} = z_t`.
+  - Shared readout: per-unit Poisson GLM, `log rate_{i,t+k} = w_i . latent_forecast + v_i . behavior_t + b_i`, ridge on `w, v` (penalty chosen on dev). Behavior-only GLM (no latent) is the baseline for bits/spike.
+  - Hyperparameters chosen on dev sessions only, separately per model to be fair: latent dimension `d` in {2, 4, 8, 16, 32}, `tau` in {50, 100, 200, 400, 800} ms, ridge penalty. Then fixed.
+- **Metrics** (`core.metrics`): `bits_per_spike(counts, rate, baseline_rate)` against the behavior-only GLM on test-fold bins with `valid == True`; `pseudo_r2`; horizons `k` = 1 (primary), 2, 4, 8 bins. Position decoding (secondary, engineering only): causal ridge decoder from `x_{t|t}` vs `z_t` to X, Y per room, `position_error` (median cm).
+- **N8 data.** Per session, per epoch `e` in {B, A'}: fit the LDS on A's training folds. On `e`, fit two models on `e`'s training folds and score on `e`'s test folds: (i) dynamics fixed to A's `A, Q`, emissions `C, R` refit; (ii) everything refit. `G_e` = held-out log-likelihood gain of (ii) over (i), per spike. Behavior matching: before fitting, resample B and A' bins (seed 0) so their speed (4 quantile bins of A) and heading (8 sectors) joint distribution matches A, with equal bin counts in B and A'. Robustness (secondary): the v2 unit-split nearest-neighbor version (state from a random half of units, next-step error scored on the other half, B and A' bins matched one-to-one on state within 0.25 SD, speed and heading).
+- **Train/test.** By time within session (folds above); by session for confirmation (dev vs test).
+
+## 4. Primary statistic and falsification
+
+- **H8 primary.** Per session: `delta_bps = bps(LDS) - bps(static)` at k = 1, averaged over folds. Aggregate per README section 4. Direction: greater. SESOI: 0.01 bits/spike.
+- **Expected effect (prior guess, revise at M2 on dev).** 0.01-0.03 bits/spike at 50 ms, a larger relative gain at 200-400 ms; latent models of hippocampal-formation populations usually add on the order of 0.05-0.3 bits/spike over behavior, so the dynamics gain is expected to be a modest fraction of that.
+- **H8 falsified** if the 90% CI of `delta_bps` lies below 0.01, or is significantly negative: the static filter captures everything a linear dynamics model can use at this timescale.
+- **N8 primary.** `delta_G = G_B - G_A'` per session (bits/spike). Direction: greater. SESOI: 0.002 bits/spike (provisional; set from the M3 sim scale and the M4 dev noise floor before the lock). Falsified by the README equivalence rule: B needs no more change in dynamics than A' does, given emissions are free to remap.
+- **N8 sim.** `G_post - G_pre` over seeds at `rnn_rl_lr = 5e-5`, direction greater; plus Spearman correlation between `rnn_rl_lr` and `G_post - G_pre` over all 80 runs (expected positive). Exact zero at `rnn_rl_lr = 0` is required.
+
+## 5. Confounds and controls
+
+| Confound | Control |
+|---|---|
+| Causal leakage from centered bins | Raw 50 ms bins only; causal filters; covariates at t predict t+k |
+| Behavior explains the gain | Both models get identical causal behavior covariates; bits/spike is measured against the behavior-only GLM |
+| Unequal capacity or tuning | `d`, `tau`, ridge chosen per model on dev; report the full `d` curve |
+| Duplicate templates | Interim duplicate rule (README) |
+| Errors in variables (noisy state conditioning) | N8 uses nested held-out likelihood, not regression on an estimated state; unit-split version as robustness |
+| Remapping in B inflates error | Emissions refit in both nested models, so only the dynamics term is tested |
+| Drift over time | A' control: A' is further from A in time than B is, so drift works against N8 |
+| Unequal behavior across rooms | Speed/heading resampling to A; equal bin counts |
+| Fold leakage | 1 s gaps around test blocks |
+
+## 6. Deliverables and compute
+
+- `runs/prediction/<run-id>/results.json` and `per_session.csv` (or `per_seed.csv`) for: H8 primary (dev exploratory, test), N8 data, H8 sim positive control, N8 sim.
+- Figures: `delta_bps` per session by animal and region; bits/spike vs horizon; vs `d`; N8 `G_B` vs `G_A'`; sim dose-response.
+- Code: LDS (EM, Kalman filter), static FA plus filter, GLM readout, behavior basis, N8 nested fit, sim loader and noise, with unit tests on synthetic data (an LDS with known `A` must be recovered; a static process must give `delta_bps` near 0).
+- **Compute (estimates; measured at M1).** Real data CPU only: about 10-30 CPU-hours for the dev sweep, under 3 h wall on 16 workers; test run under 1 h. Sim: 80 model runs, mostly CPU-bound, about 0.5-1.5 h each (not yet measured: `ratinabox` is not installed), four concurrent on GPU 0 at 0.1 memory fraction each, so about 10-30 h wall. Disk: about 0.3 GB per pruned run, under 20 GB total.
+
+## 7. Analysis plan (locked before test)
+
+Not locked. Fill in at M4 per README section 7: final `d`, `tau`, ridge, horizons, exact N8 matching and SESOI, code entry point and commit.
+
+## 8. Milestones
+
+1. **Setup.** Branch, launcher, data loading for one dev session, unit selection, folds, behavior-only GLM. Model `--smoke` run and one full seed (seed 100) with timing; confirm `rnn_rl_lr = 0` replay is bit-identical. **[checkpoint]**: runtime per seed, bits/spike of behavior-only GLM, GPU memory actually used.
+2. **H8 on dev.** Synthetic-data tests pass. Sweep `d`, `tau`, ridge on dev sessions; LDS vs static on all dev sessions (exploratory). H8 sim positive control on pilot seeds 100-104. **[checkpoint]**: dev effect size, chosen hyperparameters, proposed SESOI.
+3. **N8 sim.** Lock the sim statistic, then run seeds 0-19 x four learning rates. **[checkpoint]**: dose-response, null exactness.
+4. **N8 on dev, then lock.** N8 data on dev sessions with matching diagnostics (coverage, bins kept). Write section 7. **[checkpoint: analysis-plan lock]**
+5. **Test.** One run on `primary_sessions("test")`, H8 and N8. `results.json`. **[checkpoint]**: final report in `hypotheses/prediction/CHECKPOINTS.md`.
+
+## 9. Interfaces and ownership
+
+- **Uses from `core/`:** `core.start_run`, `RunLogger`; `core.data.Session` (`binned_counts`, `spike_times`, `positions`, `unit_table`, `config`); `core.splits` (`primary_sessions`, `session_meta`, `within_epoch_folds`, `epoch_masks`, `select_units`, `UnitRule`, `SPLIT_VERSION`, `UNIT_RULE_VERSION`); `core.metrics` (`bits_per_spike`, `poisson_loglik`, `pseudo_r2`, `position_error`, `r2_score`); `core.seed.limit_gpu`, `seed_everything`; `core.disk.require_free_space`.
+- **May add:** anything under `hypotheses/prediction/` (e.g. `lds.py`, `static.py`, `glm.py`, `behavior.py`, `n8.py`, `sim/launch.py`, `sim/replay.py`, `run_h8.py`, `run_n8.py`, `tests/`, `CORE_REQUESTS.md`, `CHECKPOINTS.md`) and `runs/prediction/`.
+- **Provides to others (after merge to main only):** the LDS latents can later replace `transitions`' clustering state space; any such reuse goes through a `CORE_REQUESTS.md` entry, not a cross-branch import.
+- **Results:** standard `results.json` with arms `primary` (H8) and `n8`, kinds `data` and `sim`.
+
+## 10. Deviations
+
+None yet.

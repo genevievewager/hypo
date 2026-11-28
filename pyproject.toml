@@ -1,7 +1,7 @@
 [project]
 name = "hypo"
 version = "0.1.0"
-description = "Shared core for the hippocampal BCI hypothesis agents (prediction, transitions, covariance, coupling, goalshift)"
+description = "Shared core for the hippocampal BCI hypothesis agents (prediction, transitions, covariance, coupling, context)"
 requires-python = ">=3.12"
 
 [tool.setuptools]

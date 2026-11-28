@@ -2,15 +2,18 @@
 
 ## Names (cross-reference)
 
-The five picks are now named by one word in code, folders and branches (`hypotheses/<word>/`, branch `hyp/<word>`, `runs/<word>/`). This document keeps the original H# ids.
+The five picks are now named by one word in code, folders and branches (`hypotheses/<word>/`, branch `hyp/<word>`, `runs/<word>/`). This document keeps the original H# ids and the v1 reasoning; the current set was revised in `docs/hypothesis-selection-v2.md`, where `goalshift` (H2) was replaced by `context` (N1) and four new hypotheses became secondary arms. Per-hypothesis specs: `docs/specs/`.
 
-| H# | Name | Tests |
-|---|---|---|
-| H8 | `prediction` | A causal dynamics model predicts upcoming spikes beyond static temporal filtering |
-| H4 | `transitions` | Natural-order A to B transitions versus the B to A control |
-| H7 | `covariance` | Bidirectional covariance control of two ensembles |
-| H6 | `coupling` | Population coupling predicts selective single-cell control |
-| H2 | `goalshift` | A new goal changes state selection before representation geometry |
+| Id | Name | Tests | Secondary arm |
+|---|---|---|---|
+| H8 | `prediction` | A causal dynamics model predicts upcoming spikes beyond static temporal filtering | N8: the next-state map changes at matched current state (context; pre/post-RL) |
+| H4 | `transitions` | Natural-order A to B transitions versus the B to A control | N4: flipping the goal flips the direction advantage |
+| H7 | `covariance` | Bidirectional covariance control of two ensembles | N7: lead/lag at matched rates and matched zero-lag covariance |
+| H6 | `coupling` | Population coupling predicts selective single-cell control | N6: spillover follows residual spike-timing coupling |
+| N1 | `context` | Learnability of a fixed target depends on its alignment with the current context's manifold | none |
+| H2 | `goalshift` (replaced; first alternate) | A new goal changes state selection before representation geometry | n/a |
+
+Below, "H2" refers to the former fifth pick. It is no longer an active agent.
 
 ## Selection
 

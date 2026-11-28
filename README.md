@@ -1,9 +1,9 @@
 # hypo
 
-Shared core for five hypothesis agents (`prediction`, `transitions`, `covariance`, `coupling`, `goalshift`). Plan: `docs/hypothesis-selection.md`.
+Shared core for five hypothesis agents (`prediction`, `transitions`, `covariance`, `coupling`, `context`). Selection: `docs/hypothesis-selection-v2.md` (current) and `docs/hypothesis-selection.md` (v1, name cross-reference). Specs and the shared agent protocol: `docs/specs/` (start with `docs/specs/README.md`).
 
 ## Layout
-- `core/` shared code: `config` (+ `config.yaml`), `data` (read-only session adapter), `metrics`, `runlog` (run logger and `start_run`), `seed` (`seed_everything`, `limit_gpu`), `disk`. Hypothesis agents import it and must not edit it.
+- `core/` shared code: `config` (+ `config.yaml`), `data` (read-only session adapter), `metrics`, `runlog` (run logger and `start_run`), `seed` (`seed_everything`, `limit_gpu`), `disk`, `splits` (shared dev/test session split, room epochs, within-epoch folds, unit-selection rule). Hypothesis agents import it and must not edit it.
 - `hypotheses/<word>/` one folder per hypothesis, each with its own branch `hyp/<word>`. The old H# ids map to words in `docs/hypothesis-selection.md`.
 - `tests/`, `scripts/smoke_core.py`, `docs/`.
 - `runs/<hypothesis>/<run-id>/` outputs (gitignored). `external/` read-only reference clones, e.g. `external/spatial_predictive_RL` (gitignored).
@@ -31,6 +31,7 @@ python scripts/smoke_core.py            # writes runs/core-smoke/<session>/
 - One GPU at most, memory capped at 0.4: `core.seed.limit_gpu(device, 0.4)`. Another user's jobs share both GPUs; never touch processes you did not start.
 - Check free space before large writes (`core.disk.require_free_space`; `RunLogger` does this, default 5 GB).
 - Seeded runs: `run = core.start_run("prediction", seed=0)` then `run.logger.log/metrics/summary`.
+- Session split and unit selection come from `core.splits` only. Test sessions stay unopened until the hypothesis's analysis plan is committed (`docs/specs/README.md`).
 
 ## Data notes (see `core/data.py`)
 - 73 sessions, 20 Hz (0.05 s bins), 16 to 860 units per session, 41 to 72 min. Sorted output (`Clusters.mat`, `clusters_dataset.csv`) exists for all.
