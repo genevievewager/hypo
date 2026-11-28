@@ -17,12 +17,12 @@ Uses `external/spatial_predictive_RL/code/model/ratinabox_v11.py` unmodified, wi
 - **H8 positive control.** On pre-RL noisy activity, the same LDS-vs-static comparison as in the data (section 3). The RNN has recurrence and a slow trace, so the LDS should win; this gives the expected sign and an effect-size scale in bits/spike.
 - **N8 test.** Fit the LDS on the pre-RL train segment. On the test segment, compute for pre-RL and post-RL activity the held-out log-likelihood gain from refitting the dynamics (`A`, `Q`) with emissions refit freely, against a model whose dynamics are fixed to the pre-RL fit and only emissions are refit (section 4). The N8 sim statistic is `G_post - G_pre`.
 - **Null and controls.** `rnn_rl_lr = 0`: post-RL replay is bit-identical to pre-RL, so `G_post - G_pre` must be exactly 0 (sanity check; any nonzero value is a pipeline bug). Dose-response across the four learning rates is the positive control. A noise-only control: two independent noise draws on pre-RL activity give the null spread of `G`.
-- **Extension needed.** None to the model. Needs the README noise recipe and loading of the replay parquet files (pre-launch core items).
+- **Extension needed.** None to the model. Uses `core.model` (launcher, replay loaders, `frozen_replay`) and `core.noise`.
 
 ## 3. Real-data arm
 
 - **Sessions.** `primary_sessions("dev")` (45) for development; `primary_sessions("test")` (17) once, after the plan lock.
-- **Units.** Default `UnitRule` with per-epoch rates on A, B, A'; duplicate pairs removed (README interim rule). Pooled regions; per-region results secondary.
+- **Units.** Default `UnitRule` with per-epoch rates on A, B, A'; duplicate pairs removed with `core.units`. Pooled regions; per-region results secondary.
 - **Binning.** `Session.binned_counts()` 50 ms; model input `y_t = sqrt(counts_t)`, z-scored per unit with training-fold statistics. Causal behavior at t: room-specific 5x5 B-spline basis over valid X, Y; `log(1 + V)`; `cos HD`, `sin HD`; epoch indicator.
 - **Models** (fit per session, per fold, on `within_epoch_folds(n_folds=5, gap_s=1.0)` training bins):
   - Dynamic: Gaussian LDS on `y`, EM initialised from FA (seed 0), causal Kalman filter gives `x_{t|t}`; forecast `x_{t+k|t} = A^k x_{t|t}`.
@@ -48,7 +48,7 @@ Uses `external/spatial_predictive_RL/code/model/ratinabox_v11.py` unmodified, wi
 | Causal leakage from centered bins | Raw 50 ms bins only; causal filters; covariates at t predict t+k |
 | Behavior explains the gain | Both models get identical causal behavior covariates; bits/spike is measured against the behavior-only GLM |
 | Unequal capacity or tuning | `d`, `tau`, ridge chosen per model on dev; report the full `d` curve |
-| Duplicate templates | Interim duplicate rule (README) |
+| Duplicate templates | `core.units` audit |
 | Errors in variables (noisy state conditioning) | N8 uses nested held-out likelihood, not regression on an estimated state; unit-split version as robustness |
 | Remapping in B inflates error | Emissions refit in both nested models, so only the dynamics term is tested |
 | Drift over time | A' control: A' is further from A in time than B is, so drift works against N8 |
@@ -60,7 +60,7 @@ Uses `external/spatial_predictive_RL/code/model/ratinabox_v11.py` unmodified, wi
 - `runs/prediction/<run-id>/results.json` and `per_session.csv` (or `per_seed.csv`) for: H8 primary (dev exploratory, test), N8 data, H8 sim positive control, N8 sim.
 - Figures: `delta_bps` per session by animal and region; bits/spike vs horizon; vs `d`; N8 `G_B` vs `G_A'`; sim dose-response.
 - Code: LDS (EM, Kalman filter), static FA plus filter, GLM readout, behavior basis, N8 nested fit, sim loader and noise, with unit tests on synthetic data (an LDS with known `A` must be recovered; a static process must give `delta_bps` near 0).
-- **Compute (estimates; measured at M1).** Real data CPU only: about 10-30 CPU-hours for the dev sweep, under 3 h wall on 16 workers; test run under 1 h. Sim: 80 model runs, mostly CPU-bound, about 0.5-1.5 h each (not yet measured: `ratinabox` is not installed), four concurrent on GPU 0 at 0.1 memory fraction each, so about 10-30 h wall. Disk: about 0.3 GB per pruned run, under 20 GB total.
+- **Compute (estimates; measured at M1).** Real data CPU only: about 10-30 CPU-hours for the dev sweep, under 3 h wall on 16 workers; test run under 1 h. Sim (measured, README section 6.1): about 27 min per full `FIG2_BASE` run and 0.13 GB peak GPU memory, so 80 runs is about 36 h of run time, about 9 h wall at four concurrent runs on GPU 0 (0.1 memory fraction each, 4 CPU threads each). In-process replay and noise are seconds per network. Disk: about 175 MB per pruned run, about 14 GB for the cohort; prune as each run finishes (about 440 MB before pruning).
 
 ## 7. Analysis plan (locked before test)
 
@@ -68,7 +68,7 @@ Not locked. Fill in at M4 per README section 7: final `d`, `tau`, ridge, horizon
 
 ## 8. Milestones
 
-1. **Setup.** Branch, launcher, data loading for one dev session, unit selection, folds, behavior-only GLM. Model `--smoke` run and one full seed (seed 100) with timing; confirm `rnn_rl_lr = 0` replay is bit-identical. **[checkpoint]**: runtime per seed, bits/spike of behavior-only GLM, GPU memory actually used.
+1. **Setup.** Branch, launcher, data loading for one dev session, unit selection, folds, behavior-only GLM. One full `FIG2_BASE` run (seed 100) to confirm the measured 27 min under current load; confirm `rnn_rl_lr = 0` replay is bit-identical. **[checkpoint]**: runtime per seed, bits/spike of behavior-only GLM, GPU memory actually used.
 2. **H8 on dev.** Synthetic-data tests pass. Sweep `d`, `tau`, ridge on dev sessions; LDS vs static on all dev sessions (exploratory). H8 sim positive control on pilot seeds 100-104. **[checkpoint]**: dev effect size, chosen hyperparameters, proposed SESOI.
 3. **N8 sim.** Lock the sim statistic, then run seeds 0-19 x four learning rates. **[checkpoint]**: dose-response, null exactness.
 4. **N8 on dev, then lock.** N8 data on dev sessions with matching diagnostics (coverage, bins kept). Write section 7. **[checkpoint: analysis-plan lock]**

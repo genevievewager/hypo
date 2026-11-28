@@ -16,12 +16,12 @@ Status: draft for user review. Shared rules: [README](README.md). Branch `hyp/co
 - **H6 sim statistic.** Per network: Spearman correlation between `c_i` and `S_i` across targets (rate-matched). Direction: negative.
 - **N6 sim statistic.** Per network: partial Spearman correlation across non-targets between `|dz_j|` and `r_ij`, controlling for rate-map correlation with the target and for rate. Direction: positive.
 - **Null / controls.** Coupling recomputed after circularly shifting each unit's activity independently (destroys coupling, keeps rates): the correlation with `S` must vanish. Random patterns of the same norm give chance-level specificity. `sigma_g = 0` shows how much the effect depends on shared gain.
-- **Extension needed.** Input optimisation loop through the frozen RNN (local copy of `NextStepRNN.forward_step`, or the shared loader if added to `core/`).
+- **Extension needed.** Input optimisation loop through the frozen RNN, built on `core.model.load_checkpoint` and `NextStepRNN.forward_step`.
 
 ## 3. Real-data arm
 
 - **Sessions.** `primary_sessions("dev")`; `primary_sessions("test")` after the lock.
-- **Units.** Default `UnitRule` (per-epoch rates on A, B, A'), duplicates removed (README rule; this agent reports the full duplicate audit table, since spillover is the most sensitive to duplicates). Secondary: GOOD-only units where `BClabel` exists.
+- **Units.** Default `UnitRule` (per-epoch rates on A, B, A'), duplicates removed with `core.units` (this agent reports the full duplicate audit table, since spillover is the most sensitive to duplicates). Secondary: GOOD-only units where `BClabel` exists.
 - **Rate maps.** Per room, 4 cm bins, Gaussian smoothing sigma 1.5 bins, minimum occupancy 0.5 s, valid bins only, from raw 50 ms counts (not the CSV tuning metrics). Spatial information (Skaggs) recomputed from these maps. Tuning similarity = map correlation in the same room (works for grid cells, unlike peak distance).
 - **Population coupling.** Per unit and epoch: residuals from a Poisson GLM on position basis, speed, heading (training folds of `within_epoch_folds`); `c_i` = correlation between the unit's Pearson residual and the summed residual of all other selected units more than 40 um away in depth (test folds). A rate-normalised spike-triggered population rate (Okun 2015) is computed as a robustness variant.
 - **Pairwise residual coupling.** Spike-time cross-correlogram within +-10 ms, jitter-corrected (25 ms interval jitter, 200 surrogates, seed 0), normalised by the geometric mean rate; pairs more than 40 um apart.
@@ -40,7 +40,7 @@ Status: draft for user review. Shared rules: [README](README.md). Branch `hyp/co
 
 | Confound | Control |
 |---|---|
-| Duplicate templates produce fake coupling and spillover | Duplicate rule plus depth-distance exclusion; audit table reported |
+| Duplicate templates produce fake coupling and spillover | `core.units` audit plus depth-distance exclusion; audit table reported |
 | Coupling correlates with firing rate | Rate partialled out (data); rate-matched terciles (model); rate-normalised variant |
 | Coupling reflects shared tuning | Position/speed/heading residuals; map correlation partialled out |
 | Shared gain or arousal | Model `sigma_g` 0 vs 0.2; acknowledged for the experiment (yoked controls there) |
@@ -51,7 +51,7 @@ Status: draft for user review. Shared rules: [README](README.md). Branch `hyp/co
 ## 6. Deliverables and compute
 
 - `results.json` and `per_session.csv` / `per_seed.csv` for H6 sim, H6 data, N6 sim, N6 data proxy. A per-session matched-set table (`runs/coupling/<run-id>/matched_sets.parquet`) and duplicate audit table.
-- **Compute (estimates).** Data: CPU; jittered CCGs dominate (pairs x 200 surrogates), about 4-8 h wall on 16 workers for dev. Sim: 10 networks if not shared (0.5-1.5 h each), then 64 targets x 2 directions x 10 networks of short optimisations on GPU 0 (memory fraction up to 0.4; expected under 2 GB). Disk under 10 GB.
+- **Compute (estimates).** Data: CPU; jittered CCGs dominate (pairs x 200 surrogates), about 4-8 h wall on 16 workers for dev. Sim: 10 networks from the shared cohort, or about 27 min each if trained here (about 1.2 h wall at four concurrent; README section 6.1); then 64 targets x 2 directions x 10 networks of short optimisations on GPU 0 (measured replay peak 0.18 GB, cap 0.4). Disk under 10 GB.
 
 ## 7. Analysis plan (locked before test)
 
@@ -68,7 +68,7 @@ Not locked. Fill in at M4: coupling variant, map parameters, matching tolerances
 ## 9. Interfaces and ownership
 
 - **Uses from `core/`:** `core.start_run`; `core.data.Session` (`binned_counts`, `spike_times`, `positions`, `unit_table`); `core.splits` (`primary_sessions`, `session_meta`, `within_epoch_folds`, `epoch_masks`, `select_units`, `UnitRule`, versions); `core.metrics` (`pseudo_r2`, `poisson_nll`); `core.seed`; `core.disk`.
-- **May add:** `hypotheses/coupling/` (e.g. `ratemaps.py`, `popcoupling.py`, `ccg.py`, `duplicates.py`, `matching.py`, `sim/launch.py`, `sim/control.py`, `run_h6.py`, `run_n6.py`, `tests/`, `CORE_REQUESTS.md`, `CHECKPOINTS.md`) and `runs/coupling/`. Its `duplicates.py` should be proposed as a `CORE_REQUESTS.md` entry so the shared audit replaces the interim rule for everyone.
+- **May add:** `hypotheses/coupling/` (e.g. `ratemaps.py`, `popcoupling.py`, `ccg.py`, `matching.py`, `sim/launch.py`, `sim/control.py`, `run_h6.py`, `run_n6.py`, `tests/`, `CORE_REQUESTS.md`, `CHECKPOINTS.md`) and `runs/coupling/`. Duplicates come from `core.units`; changes to the audit go through `CORE_REQUESTS.md`.
 - **Does not build** ensemble covariance (owned by `covariance`).
 - **Results:** arms `primary` (H6) and `n6`, kinds `data` and `sim`.
 

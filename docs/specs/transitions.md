@@ -25,7 +25,7 @@ Uses `ratinabox_v11.py` unmodified with `FIG2_BASE` (README section 6); only the
 ## 3. Real-data arm (H4 baseline asymmetry)
 
 - **Sessions.** `primary_sessions("dev")` for development, `primary_sessions("test")` once after the lock. No N4 real-data arm: the recordings have no goals or rewards.
-- **Units.** Default `UnitRule` with per-epoch rates on A and A'; duplicates removed (README).
+- **Units.** Default `UnitRule` with per-epoch rates on A and A'; duplicates removed with `core.units`.
 - **Population vectors.** 50 ms counts, causal exponential smoothing (tau = 200 ms, revisable on dev), sqrt, z-score with A statistics.
 - **Fixed detector per session.** Fit on room A only: PCA to 10 dimensions, k-means with k chosen on dev from {8, 12, 16, 24} (seed 0). Apply unchanged to A and A'. Room B is not used for the primary test (remapping makes A's states meaningless there); B-only detectors are a descriptive secondary.
 - **Transitions and AI.** As in the model (2-bin minimum run). Heading balance: each transition is tagged with the heading sector (8 sectors) at the transition; counts are weighted by `1 / (sector occupancy in that epoch)` so heading distributions do not differ between A and A'. Pairs need at least 20 weighted transitions in both A and A'.
@@ -51,13 +51,13 @@ Uses `ratinabox_v11.py` unmodified with `FIG2_BASE` (README section 6); only the
 | Goal changes speed or arousal | Not present in (b) (identical inputs); acknowledged for the later experiment |
 | Field shifts toward the goal mimic a flip | Report per-pair centroid shifts; recompute `F` on pairs whose centroids move less than 1 grid cell |
 | Flicker at state boundaries | 2-bin minimum run; vary 1-3 as robustness |
-| Duplicate units | README interim rule |
+| Duplicate units | `core.units` audit |
 
 ## 6. Deliverables and compute
 
 - `results.json` and `per_session.csv` / `per_seed.csv` for: H4 primary (dev exploratory, test) and N4 sim. A state-pair catalogue per dev session (`runs/transitions/<run-id>/pairs.parquet`: pair, counts, AI in A and A', AI_pos, occupancy) for the later closed-loop design.
 - Figures: AI(A) vs AI(A') per session with surrogate; N4 flip index by condition and seed; example state maps.
-- **Compute (estimates; measured at M1).** Data: CPU, under 2 h wall on 16 workers for all dev sessions. Sim: 90 runs, about 0.5-1.5 h each, four concurrent on GPU 1 at 0.1 each, so about 12-35 h wall. Disk under 20 GB after pruning.
+- **Compute (estimates; measured at M1).** Data: CPU, under 2 h wall on 16 workers for all dev sessions. Sim (measured, README section 6.1): about 27 min per run, so 90 runs is about 40 h of run time, about 10 h wall at four concurrent runs on GPU 1 (0.1 memory fraction, 4 CPU threads each). Disk: about 175 MB per pruned run plus 73 MB for the goal-conditioned probe, which is kept for seeds 0-4 only (comparison (a)), about 16 GB in total; prune as each run finishes.
 
 ## 7. Analysis plan (locked before test)
 
@@ -65,7 +65,7 @@ Not locked. Fill in at M4: k, smoothing, minimum run, pair thresholds, SESOIs, c
 
 ## 8. Milestones
 
-1. **Setup.** Branch, launcher, one dev session loaded; model smoke run and one full seed (seed 100, G1) with timing; confirm the `rnn_rl_lr = 0` exact null. **[checkpoint]**
+1. **Setup.** Branch, launcher, one dev session loaded; one full run (seed 100, G1) to confirm the measured 27 min under current load; confirm the `rnn_rl_lr = 0` exact null. **[checkpoint]**
 2. **Detector and AI on dev.** Choose k and smoothing on dev; catalogue pairs; raw and partial reproducibility on all dev sessions (exploratory). **[checkpoint]**: effect size, how much the surrogate absorbs.
 3. **N4 pilot.** Pilot seeds 100-104 for (a), (b), (c); propose `F` SESOI; lock the sim statistic. **[checkpoint]**
 4. **N4 cohort and plan lock.** Seeds 0-19 as in section 2. Write section 7 for the H4 test. **[checkpoint: analysis-plan lock]**

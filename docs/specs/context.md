@@ -57,7 +57,7 @@ No secondary arm. The v1 alternate H1 (manifold constrains learning) is absorbed
 
 - `results.json` and `per_session.csv` / `per_seed.csv` for data primary and sim primary. Candidate target tables per session (`runs/context/<run-id>/targets.parquet`). Morph ordering table.
 - Two-arena simulator copy with its port test.
-- **Compute (estimates).** Phase-1-only training is cheaper than a full model run: about 0.3-1 h per network (dominated by RatInABox observation generation for 2,000 trials), 30 networks, four concurrent on GPU 1 at 0.1 memory fraction each, so about 3-8 h wall. Learner: 150 targets x 2 arenas x 20 networks short optimisations, about 2-6 GPU-hours at under 2 GB. Data: CPU, under 2 h wall. Disk under 10 GB.
+- **Compute (estimates).** Phase-1-only training, extrapolated from the measured run (README section 6.1): about 13 min per two-arena network (2,000 trials x 100 epochs plus two 20,000-step probes), 30 networks, so about 6.5 h of run time, about 1.7 h wall at four concurrent on GPU 1 (0.1 memory fraction, 4 CPU threads each). Learner: 150 targets x 2 arenas x 20 networks of short optimisations; batched replay of 16 x 5,000 steps takes about 1 s on GPU, so a few GPU-hours at most, at about 0.2 GB. Data: CPU, under 2 h wall. Disk under 10 GB.
 
 ## 7. Analysis plan (locked before test)
 

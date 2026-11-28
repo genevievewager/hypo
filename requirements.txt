@@ -1,8 +1,16 @@
 # torch==2.9.1 (CUDA 12.8 build) is NOT installed by pip here: it is reused from
 # /opt/venvs/main via a .pth file in .venv (see README). Listed for the record.
+# Reused from /opt/venvs/main (versions in use):
 torch==2.9.1
 numpy==2.3.5
 pandas==2.3.3
 scipy==1.16.3
 PyYAML==6.0.3
+matplotlib==3.10.7
+scikit-learn==1.7.2
+# Installed into .venv with --no-deps (their dependencies are satisfied by the packages above):
 pytest==9.2.0
+ratinabox==1.15.3
+tqdm==4.67.1
+pyarrow==22.0.0
+shapely==2.1.2

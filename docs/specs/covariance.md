@@ -16,7 +16,7 @@ Status: draft for user review. Shared rules: [README](README.md). Branch `hyp/co
 - **Covariance push.** Load the post-RL RNN weights (frozen) and optimise one additive observation-space input pattern `P` (norm budget 10% of the median observation norm), applied as `obs_t + m_t * P` with `m_t` a fixed seeded zero-mean AR(1) modulation (time constant 20 steps). Objective: maximise (or minimise) the residual covariance between ensemble means at W = 20 steps (1 s), with a penalty that keeps each ensemble's mean rate within 5% of baseline. Gradient through the frozen RNN on the replay trajectory.
 - **Null / control.** (i) Random patterns of the same norm (100 draws): the chance-level shift. (ii) `sigma_g = 0` vs 0.2: whether the effect depends on shared gain. (iii) `m_t = 0`: no change (sanity).
 - **N7 sim.** Same procedure with the objective on lag asymmetry `L` (section 3) at matched rates and with zero-lag covariance constrained within 5% of baseline.
-- **Extension needed.** The input-optimisation loop (copy of `NextStepRNN` forward step into `hypotheses/covariance/sim/`, or the shared model loader if added to `core/`).
+- **Extension needed.** The input-optimisation loop, built on `core.model.load_checkpoint` and `NextStepRNN.forward_step`.
 
 ## 3. Real-data arm
 
@@ -41,7 +41,7 @@ Status: draft for user review. Shared rules: [README](README.md). Branch `hyp/co
 
 | Confound | Control |
 |---|---|
-| Shared channels or duplicate templates inflate zero-lag covariance | Depth-separated thirds with at least 100 um gap; duplicate rule |
+| Shared channels or duplicate templates inflate zero-lag covariance | Depth-separated thirds with at least 100 um gap; `core.units` audit |
 | Variance changes masquerade as covariance | Correlation reported alongside covariance; model constraint on rates |
 | Within-ensemble structure makes halves agree | Circular-shift null on E2 |
 | Shared drive (speed, arousal, global gain) | Speed in GLM; summed rate of other units as covariate; model `sigma_g` 0 vs 0.2 |
@@ -53,7 +53,7 @@ Status: draft for user review. Shared rules: [README](README.md). Branch `hyp/co
 ## 6. Deliverables and compute
 
 - `results.json` and `per_session.csv` / `per_seed.csv` for H7 data, H7 sim, N7 data, N7 sim. `R(W)` curves and degradation tables as CSV.
-- **Compute (estimates).** Data: CPU, under 3 h wall on 16 workers (the null shifts dominate). Sim: 10 networks (about 0.5-1.5 h each, if not shared), then optimisation runs of minutes each on GPU 0 at memory fraction up to 0.4 (actual use expected under 2 GB). Disk under 10 GB.
+- **Compute (estimates).** Data: CPU, under 3 h wall on 16 workers (the null shifts dominate). Sim: 10 networks from the shared cohort, or about 27 min each if trained here (about 1.2 h wall at four concurrent; README section 6.1); optimisation runs of minutes each on GPU 0 (measured replay peak 0.18 GB, cap 0.4). Disk under 10 GB.
 
 ## 7. Analysis plan (locked before test)
 
