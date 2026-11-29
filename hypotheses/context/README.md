@@ -1,6 +1,6 @@
 # context (was N1): Context-specific manifold predicts learnability
 
-**Hypothesis.** How learnable a fixed target population pattern is depends on its alignment with the neural manifold of the current behavioral context (room), not with a pooled manifold. First step: per-room factor-analysis manifolds on A, B and A' (after removing per-room mean rates), principal angles, and candidate targets whose alignment differs between A and B but holds in A'. Spec: `docs/specs/context.md`.
+**Hypothesis.** How learnable a fixed target population pattern is depends on its alignment with the neural manifold of the current behavioral context (a behavioral state within one arena), not with a pooled manifold. First step: running-state and slow-state factor-analysis manifolds within each epoch (matched on position and heading), principal angles, and candidate targets whose alignment differs between the states but holds across epochs. Model contrast: free exploration vs goal-directed episodes toward the training goal. Spec: `docs/specs/context.md`.
 
 Replaces `goalshift` (H2), which is now the first alternate (`docs/hypothesis-selection-v2.md`).
 

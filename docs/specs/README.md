@@ -150,11 +150,11 @@ Every spec ends with ordered milestones. At each one marked **[checkpoint]**, th
 
 | Agent | Owns | Must not build |
 |---|---|---|
-| `prediction` | Causal LDS vs static latent model; next-state map change (N8) in data (A vs B vs A') and model (pre/post-RL) | Discrete state catalogue; closed-loop design |
+| `prediction` | Causal LDS vs static latent model; next-state map change (N8) in data (slow vs running state) and model (pre/post-RL) | Discrete state catalogue; closed-loop design |
 | `transitions` | Discrete state catalogue, direction asymmetry, goal x direction in the model (N4) | Its own LDS comparison (uses simple per-session clustering) |
 | `covariance` | Two-ensemble residual covariance and lead/lag (N7), window and sorting-noise stability | Single-unit coupling |
 | `coupling` | Population and pairwise coupling, matched cell sets, model controllability and spillover (N6) | Ensemble covariance |
-| `context` | Per-room manifolds, alignment, two-arena model training, target-pattern input learner | Transition or covariance analyses |
+| `context` | Per-state (running vs slow; free vs goal-directed in the model) manifolds, alignment, target-pattern input learner | Transition or covariance analyses |
 
 ## 10. Pre-launch items (coordinator, before agents start)
 
