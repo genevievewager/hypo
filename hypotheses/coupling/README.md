@@ -1,8 +1,12 @@
-# coupling (was H6): Population coupling predicts selective single-cell control
+# coupling (H6): Weak population coupling → selective single-cell control
 
-**Hypothesis.** Among units matched for rate, waveform stability and place-field strength, weakly coupled cells show a larger target-cell change relative to non-target cells during bidirectional feedback. First step: coupling estimates from baseline spikes after removing position and speed.
+**LOCKED FOUR peer** (separate from `covariance`). Spec: `docs/specs/coupling.md`.
 
-Secondary arm N6: spillover to non-targets follows residual spike-timing coupling at matched tuning similarity. Spec: `docs/specs/coupling.md`.
+**Claim.** Among rate- and tuning-matched cells, weak population coupling predicts more selective single-cell control; spillover tracks residual spike-timing coupling (N6).
+
+**Offline.** Coupling trait stability (A vs A′); matched high/low-coupling target sets.
+
+**Sim write-in.** Contingent controller reward on target-hit; `--rnn_rl_lr` as DA-like update (VTA stim analogue). Optional frozen input optimisation is not VTA.
 
 **Owner branch:** `hyp/coupling` (created by the coupling agent; not pushed from here).
 

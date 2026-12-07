@@ -10,9 +10,13 @@ from typing import Any
 import pandas as pd
 
 SCHEMA_VERSION = "results-v1"
-HYPOTHESES = ("prediction", "transitions", "covariance", "coupling", "context")
-ARMS = {"prediction": ("primary", "n8"), "transitions": ("primary", "n4"), "covariance": ("primary", "n7"),
-        "coupling": ("primary", "n6"), "context": ("primary",)}
+HYPOTHESES = ("covariance", "coupling", "sparse", "behavior-linked")
+ARMS = {
+    "covariance": ("primary", "n7"),
+    "coupling": ("primary", "n6"),
+    "sparse": ("primary", "adapt_bound"),
+    "behavior-linked": ("primary", "context"),
+}
 KINDS = ("data", "sim")
 SPLITS = ("dev", "test", "sim")
 DECISIONS = ("supported", "falsified", "inconclusive", "exploratory")

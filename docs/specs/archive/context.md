@@ -1,3 +1,6 @@
+> **DEPRECATED as peer science (2026-12-07).** Not one of the LOCKED FOUR (`covariance`, `coupling`, `sparse`, `behavior-linked`). Kept for history only.
+> Folded into peer hyp `behavior-linked` (state-dependent arm alongside `speed_control`). Active spec: `../behavior-linked.md`. See `docs/hypothesis-direction-revision.md`.
+
 # Spec: `context` (N1)
 
 Status: draft for user review. Shared rules: [README](README.md). Branch `hyp/context`; code `hypotheses/context/`; outputs `runs/context/`. Replaces `goalshift` (H2, now first alternate). Single arena throughout: the context is a behavioral state, not a room.

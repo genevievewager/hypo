@@ -1,3 +1,6 @@
+> **DEPRECATED as peer science (2026-12-07).** Not one of the LOCKED FOUR (`covariance`, `coupling`, `sparse`, `behavior-linked`). Kept for history only.
+> Dropped as peer (too close to published reverse-trajectory BCI framing). See Project store `docs/hypothesis-direction-revision.md`.
+
 # Spec: `transitions` (H4, secondary arm N4)
 
 Status: draft for user review. Shared rules: [README](README.md). Branch `hyp/transitions`; code `hypotheses/transitions/`; outputs `runs/transitions/`.

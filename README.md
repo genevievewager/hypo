@@ -1,6 +1,6 @@
 # hypo
 
-Shared core for five hypothesis agents (`prediction`, `transitions`, `covariance`, `coupling`, `context`). Selection: `docs/hypothesis-selection-v2.md` (current) and `docs/hypothesis-selection.md` (v1, name cross-reference). Specs and the shared agent protocol: `docs/specs/` (start with `docs/specs/README.md`).
+Shared core for the **locked four** hypothesis agents (`covariance`, `coupling`, `sparse`, `behavior-linked`). Specs and shared protocol: `docs/specs/` (start with `docs/specs/README.md`). Historical selection notes: `docs/hypothesis-selection-v2.md` / `docs/hypothesis-selection.md` (superseded as the peer set). Archived demoted peers: `docs/specs/archive/`.
 
 ## Layout
 - `core/` shared code: `config` (+ `config.yaml`), `data` (read-only session adapter), `metrics`, `runlog` (run logger and `start_run`), `seed` (`seed_everything`, `limit_gpu`), `disk`, `splits` (shared dev/test session split, room epochs, within-epoch folds, unit-selection rule), `model` (GPU-capped launcher for the simulator scripts, network classes, checkpoint/replay/activation loaders, frozen replay), `noise` (shared spikes-from-h recipe), `units` (duplicate-unit audit), `results` (results.json schema validator and writer). Hypothesis agents import it and must not edit it.
@@ -32,7 +32,7 @@ python scripts/smoke_core.py            # writes runs/core-smoke/<session>/
 - Recordings at `/data/ecephys/Shai_Daniel_12032026` are read-only. Use `core.data.Session`; never copy them into the repo or write there.
 - One GPU at most, memory capped at 0.4: `core.seed.limit_gpu(device, 0.4)`. Another user's jobs share both GPUs; never touch processes you did not start.
 - Check free space before large writes (`core.disk.require_free_space`; `RunLogger` does this, default 5 GB).
-- Seeded runs: `run = core.start_run("prediction", seed=0)` then `run.logger.log/metrics/summary`.
+- Seeded runs: `run = core.start_run("covariance", seed=0)` then `run.logger.log/metrics/summary`.
 - Session split and unit selection come from `core.splits` only. Test sessions stay unopened until the hypothesis's analysis plan is committed (`docs/specs/README.md`).
 
 ## Data notes (see `core/data.py`)

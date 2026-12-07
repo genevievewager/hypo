@@ -1,79 +1,77 @@
 # Spec: `covariance` (H7, secondary arm N7)
 
-Status: draft for user review. Shared rules: [README](README.md). Branch `hyp/covariance`; code `hypotheses/covariance/`; outputs `runs/covariance/`.
+Status: draft for user review (LOCKED FOUR, 2026-12-07). Shared rules: [README](README.md). Branch `hyp/covariance`; code `hypotheses/covariance/`; outputs `runs/covariance/`. Project-store lock: `docs/hypothesis-direction-revision.md`. VTA↔sim mapping: Project store `docs/four-hypotheses-sim-vta.md`.
 
-## 1. Hypothesis
+## Claim
 
-**Primary (H7).** The decisive claim (feedback contingent on positive vs negative covariance between two ensembles produces opposite covariance changes at matched mean rates) needs a closed-loop experiment. Testable now: in hippocampal-formation recordings, the residual covariance between two spatially separate ensembles, after position, speed, heading and shared population drive are removed, is a population-level signal that can be read reliably within a window short enough for feedback (about 1 s), survives sorting-like degradation, and, in the model, can be pushed in both directions by an input without changing the ensembles' mean rates.
+**Primary (H7).** Residual correlation (or covariance) between two spatially separate ensembles, after behavior and shared drive are removed, can be conditioned **up and down at matched mean rates**.
 
-**Secondary (N7).** The same, for the lead/lag between the two ensembles: a baseline lag asymmetry exists beyond heading-driven sequences, survives timing jitter, and in the model can be shifted at matched rates and matched zero-lag covariance.
+**Secondary (N7, optional / later).** The same bidirectional control for lead/lag between the two ensembles at matched rates and matched zero-lag covariance. Not required for the lock; keep as a later arm.
 
-## 2. Model-simulation arm (mechanism check)
+**What this is not.** Not four signed co-modulation classes; not synaptic connectivity; not single-cell coupling (owned by `coupling`).
 
-- **Networks.** `FIG2_BASE` (README section 6), seeds 0-9, unmodified `ratinabox_v11.py` (or the shared cohort if the coordinator provides one). Activity: post-RL frozen replay (`replay_c1_postrl`), 50,000 steps; steps 0-39,899 for optimisation, 40,000-49,999 for evaluation.
-- **Ensembles.** Two disjoint random sets of 32 units among units active on at least 5% of steps (seeded per network).
-- **Noise.** README recipe with `sigma_g` in {0, 0.2}.
-- **Covariance push.** Load the post-RL RNN weights (frozen) and optimise one additive observation-space input pattern `P` (norm budget 10% of the median observation norm), applied as `obs_t + m_t * P` with `m_t` a fixed seeded zero-mean AR(1) modulation (time constant 20 steps). Objective: maximise (or minimise) the residual covariance between ensemble means at W = 20 steps (1 s), with a penalty that keeps each ensemble's mean rate within 5% of baseline. Gradient through the frozen RNN on the replay trajectory.
-- **Null / control.** (i) Random patterns of the same norm (100 draws): the chance-level shift. (ii) `sigma_g = 0` vs 0.2: whether the effect depends on shared gain. (iii) `m_t = 0`: no change (sanity).
-- **N7 sim.** Same procedure with the objective on lag asymmetry `L` (section 3) at matched rates and with zero-lag covariance constrained within 5% of baseline.
-- **Extension needed.** The input-optimisation loop, built on `core.model.load_checkpoint` and `NextStepRNN.forward_step`.
+## Offline / real-data arm
 
-## 3. Real-data arm
+- **Sessions.** `primary_sessions("dev")`; after plan lock, `primary_sessions("test")` once.
+- **Units and ensembles.** Default `UnitRule` (per-epoch rates on A, B, A′) and duplicates removed (`dups-v1`). Per session, HF region with the most selected units; E1 = shallowest third, E2 = deepest third, middle unused; ≥100 µm between E1’s deepest and E2’s shallowest; ≥8 units per ensemble (else exclude and count). Equalise sizes by dropping lowest-rate units of the larger set. Fixed projections mimic a BCI readout.
+- **Residuals.** Per unit, Poisson GLM on room-specific position basis, `log(1+V)`, `cos HD`, `sin HD`, and shared drive (log of 1 + summed counts of selected units outside E1∪E2 at t), fit on training folds of `within_epoch_folds`; Pearson residuals on test folds. Ensemble signal = mean residual of its units.
+- **Windowed residual covariance / correlation.** Non-overlapping windows W ∈ {0.25, 0.5, 1, 2, 4, 8} s within epochs; report both covariance and correlation.
+- **Split-unit reliability.** Split each ensemble into random halves (20 splits, seed 0); `rho(W)` = correlation across windows of `c_W` from (E1a,E2a) vs (E1b,E2b). **Null:** circularly shift both E2 halves together by ≥30 s within the epoch (100 shifts). Excess reliability `R(W) = rho(W) − mean rho_null(W)`.
+- **Sorting-noise stability** (stand-in until LSS replays): spike jitter, deletion, merging, false spikes; report `R(1 s)` under each.
+- **Offline deliverable for closed loop.** Shortest W with `R ≥ 0.2`, ensemble sizes, and expected residual-covariance SD — design numbers for a rate-matched bidirectional covariance BCI (tone / reward contingent on residual score).
+- **N7 offline (optional).** Heading-balanced lag asymmetry `L` at 1–4 bins; circular-shift null; A vs A′ sign agreement; jitter survival.
 
-- **Sessions.** `primary_sessions("dev")` and, after the lock, `primary_sessions("test")`.
-- **Units and ensembles.** Default `UnitRule` (per-epoch rates on A, B, A') and duplicates removed. Per session, take the HF region with the most selected units; sort by depth; E1 = shallowest third, E2 = deepest third, middle third unused; require at least 100 um between E1's deepest and E2's shallowest unit and at least 8 units per ensemble (otherwise the session is excluded and counted). Equalise sizes by dropping the lowest-rate units of the larger ensemble. These fixed projections mimic a BCI readout.
-- **Residuals.** Per unit, a Poisson GLM on the room-specific position basis, `log(1 + V)`, `cos HD`, `sin HD`, and shared drive (log of 1 + summed counts of all selected units outside E1 and E2 at t), fit on training folds of `within_epoch_folds`; Pearson residuals `(y - rate) / sqrt(rate)` on test folds. Ensemble signal = mean residual of its units.
-- **Windowed covariance.** Non-overlapping windows W in {0.25, 0.5, 1, 2, 4, 8} s within epochs; `c_W(k)` = covariance of the two ensemble signals in window k. Correlation (variance-normalised) is computed alongside.
-- **Split-unit reliability.** Split each ensemble into random halves (20 splits, seed 0); `rho(W)` = correlation across windows between `c_W` from (E1a, E2a) and from (E1b, E2b). **Null:** circularly shift both E2 halves together by a random offset of at least 30 s within the epoch (100 shifts); this keeps within-ensemble structure, which alone can make halves agree, and destroys E1-E2 timing. Excess reliability `R(W) = rho(W) - mean rho_null(W)`.
-- **Sorting-noise stability** (stand-in for live sorting until LSS replays exist): spike-time jitter (sigma 1, 2, 5 ms), random spike deletion (10, 20, 30%), merging of 10% or 20% of units with a depth neighbour, 5% false spikes copied from a neighbour. Report `R(1 s)` under each, relative to clean.
-- **N7 data.** Cross-covariance of the ensemble residual signals at lags 1-4 bins (50-200 ms); `L = (sum C(+tau) - sum C(-tau)) / (sum |C(+tau)| + sum |C(-tau)|)`, computed separately in 8 heading sectors and averaged with equal weights (heading-balanced). Null: the circular-shift distribution of `L`. Reproducibility: `L` in A vs A'. Jitter survival: `L` under spike jitter of 5-25 ms.
-- **Train/test.** Residual models by time (folds); confirmation by session.
+## Simulation arm (spatial_predictive_RL / hypo sim)
 
-## 4. Primary statistic and falsification
+**Doable?** Yes, in the current hypo stack on `external/spatial_predictive_RL` (commit `64fd0b7`) via `core.model` + `core.noise`, without inventing new physiology.
 
-- **H7 primary (data).** `R(1 s)` per session (excess split-unit reliability of residual covariance at a 1 s window), aggregated per README section 4. Direction: greater. SESOI: 0.10.
-- **Expected effect (prior guess).** Modest: residual covariance after shared drive is weak, so `R(1 s)` of about 0.05-0.2, rising with W. The full `R(W)` curve and `W*` (shortest W with `R >= 0.2`) are reported as the design numbers for the closed-loop experiment.
-- **H7 falsified (offline part)** if the 90% CI of `R(1 s)` lies below 0.10: two-ensemble covariance is not a reliable short-window signal once behavior and shared drive are removed, and a covariance BCI would be driven by noise or by shared gain. In that case the report gives the shortest W that would work, if any.
-- **H7 sim (mechanism).** Per network: `S = min(shift_up, -shift_down)` in units of the baseline SD of `c_W`, at rates within 5%. Supported if mean S over seeds exceeds the 95th percentile of the random-pattern null; falsified if bidirectional shifts at fixed rates are not achievable beyond the null.
-- **N7 primary (data).** Per session: `|L|` z-scored against its circular-shift null; direction greater, SESOI z = 1.0; plus sign agreement of `L` between A and A' (reported). Falsified if the 90% CI lies below SESOI, in which case N7 stays a later experiment (as v2 anticipated).
+### VTA write-in mapping (preferred closed-loop analogue)
 
-## 5. Confounds and controls
+Real experiments plan **VTA stimulation (electrical or optogenetic)** as the reinforcer when the residual-covariance criterion is met. The sim **cannot** inject VTA light or current. Map that reinforcer onto the **existing reward / dopamine-like pathway**:
 
-| Confound | Control |
+| Real | Sim analogue (existing pathway) | Match? |
+|---|---|---|
+| VTA stim when residual cov hits criterion | Contingent **controller reward** when residual ensemble covariance (on noise-added activity) exceeds / falls below a threshold | Contingent reinforcement tied to a neural criterion — **yes** |
+| DA-dependent plasticity after VTA | `--rnn_rl_lr > 0` so reward learning may reshape the RNN (`NextStepRNN`); dose across `{0, 5e-5, 2e-4}` | Weak reward-driven map update — **partial** |
+| Electrical vs optogenetic VTA | Not distinguished; both collapse to the same reward write-in | **No** (stim modality absent) |
+| Midbrain / VTA anatomy, opsins, current spread | Absent | **No** |
+| Spatial goal reward in `FIG2_BASE` | Retarget or gate reward by the **neural covariance criterion** on frozen or closed-loop trajectories (hyp-local extension under `hypotheses/covariance/sim/`); do not add a fake VTA module | Criterion swap on existing reward channel — **yes if implemented carefully** |
+
+**Null that must hold:** `--rnn_rl_lr 0` → post-RL frozen replay bit-identical to pre-RL; any residual-cov change under reward must vanish on the RNN (controller-only learning). That is the sim’s “no DA write-in to the map” control.
+
+### How to implement the write-in / feedback
+
+1. **Networks.** `FIG2_BASE` (README §6), seeds 0–19 (pilot 100–104 for development only). Prefer the shared base cohort once trained; otherwise train locally under `runs/covariance/`. Keep checkpoints that allow post-RL replay (`--checkpoint_every` dividing `max_episodes`).
+2. **Readout.** Two disjoint ensembles (e.g. 32 active units each); residual covariance after a simple position/heading (and optional shared-gain) model on noise-added activity (`sigma_g ∈ {0, 0.2}`), W = 20 steps (1 s).
+3. **Contingent reward (VTA analogue).** On each evaluation window (or episode), if residual cov is above (UP arm) or below (DOWN arm) a pre-set threshold, deliver the model’s **existing reward** to the controller (and allow `rnn_rl_lr` updates). Matched mean rates: reject or penalise trials where either ensemble’s mean rate drifts >5% from baseline.
+4. **Primary sim contrast.** UP vs DOWN vs yoked / rate-only reward schedules on the **same seed** (identical pre-RL network and trajectory pairing). Outcome: bidirectional change in residual cov at rates held within tolerance.
+5. **Optional mechanism probe (not the VTA analogue).** Open-loop additive observation-space input optimisation through a **frozen** RNN (legacy “covariance push”). That is closer to a cortical / artificial-input write-in than to VTA; report separately if used; do not call it VTA.
+
+## Controls / nulls
+
+| Control / null | Role |
 |---|---|
-| Shared channels or duplicate templates inflate zero-lag covariance | Depth-separated thirds with at least 100 um gap; `core.units` audit |
-| Variance changes masquerade as covariance | Correlation reported alongside covariance; model constraint on rates |
-| Within-ensemble structure makes halves agree | Circular-shift null on E2 |
-| Shared drive (speed, arousal, global gain) | Speed in GLM; summed rate of other units as covariate; model `sigma_g` 0 vs 0.2 |
-| Position-driven co-firing | Room-specific position basis in GLM |
-| Theta (no LFP) | 50 ms bins average over theta; acknowledged, not controlled |
-| Lead/lag follows running direction (phase-precession-like sequences) | Heading-balanced `L`; per-sector `L` reported |
-| Live sorting differs from offline sorting | Degradation suite now; LSS replay when available |
+| Depth gap ≥100 µm; `dups-v1` | Fake zero-lag from shared channels / duplicate templates |
+| Behavior + shared-drive GLM residuals | Position, speed, heading, global gain |
+| Circular-shift of E2 | Within-ensemble structure alone |
+| Correlation alongside covariance; rate-matched / 5% rate band | Variance or rate masquerading as cov |
+| Yoked / rate-only / shuffled-contingency reward | Arousal or reward timing without cov criterion |
+| `rnn_rl_lr = 0` | Exact null: no DA-like map write-in |
+| `sigma_g = 0` vs `0.2` | Shared-gain dependence |
+| Random / scrambled ensembles (secondary) | Specificity to true depth-separated pair |
+| Heading-balanced `L` (N7) | Running-direction sequences |
 
-## 6. Deliverables and compute
+## Primary outcomes
 
-- `results.json` and `per_session.csv` / `per_seed.csv` for H7 data, H7 sim, N7 data, N7 sim. `R(W)` curves and degradation tables as CSV.
-- **Compute (estimates).** Data: CPU, under 3 h wall on 16 workers (the null shifts dominate). Sim: 10 networks from the shared cohort, or about 27 min each if trained here (about 1.2 h wall at four concurrent; README section 6.1); optimisation runs of minutes each on GPU 0 (measured replay peak 0.18 GB, cap 0.4). Disk under 10 GB.
+- **Offline primary.** Per session: `R(1 s)` (excess split-unit reliability of residual covariance). Direction: greater. SESOI: **0.10**. Full `R(W)` curve and `W*` (shortest W with `R ≥ 0.2`) are design deliverables, not substitutes for the closed-loop claim.
+- **Sim / closed-loop primary (claim-level).** Bidirectional change in residual ensemble covariance (or correlation) at **matched mean rates**, vs yoked / rate-only controls; UP and DOWN both exceed their nulls. SESOI locked at the sim-statistic checkpoint (pilot seeds first).
+- **Falsify offline** if 90% CI of `R(1 s)` lies below 0.10 (no reliable short-window residual cov signal).
+- **Falsify sim claim** if bidirectional rate-matched shifts are not achievable beyond yoked / `rnn_rl_lr=0` / random-contingency nulls.
+- **N7.** `|L|` z vs circular-shift null; SESOI z = 1.0 (optional arm).
 
-## 7. Analysis plan (locked before test)
+## Deliverables, compute, milestones
 
-Not locked. Fill in at M4: final windows, ensemble rule, SESOIs, exclusions, code entry point and commit.
-
-## 8. Milestones
-
-1. **Setup.** Branch, one dev session: ensembles, residual GLM, `c_W`, reliability, null on 1 session. **[checkpoint]**: ensemble sizes across dev sessions, exclusions.
-2. **H7 on dev.** All dev sessions: `R(W)` curves, degradation suite. **[checkpoint]**: proposed primary window and SESOI.
-3. **Sim.** Train or obtain networks; covariance push with null; N7 push. Lock sim statistics before seeds 0-9 (pilot seeds 100-104 first). **[checkpoint]**
-4. **N7 on dev and plan lock.** Heading-balanced `L`, jitter survival. Write section 7. **[checkpoint: analysis-plan lock]**
-5. **Test.** One run on `primary_sessions("test")`. **[checkpoint]**: final report, including the closed-loop design numbers (window, ensemble sizes, expected reliability).
-
-## 9. Interfaces and ownership
-
-- **Uses from `core/`:** `core.start_run`; `core.data.Session` (`binned_counts`, `spike_times`, `positions`, `unit_table`); `core.splits` (`primary_sessions`, `session_meta`, `within_epoch_folds`, `epoch_masks`, `select_units`, `UnitRule`, versions); `core.metrics` (`poisson_nll`, `pseudo_r2` for GLM checks); `core.seed`; `core.disk`.
-- **May add:** `hypotheses/covariance/` (e.g. `ensembles.py`, `residuals.py`, `windowcov.py`, `degrade.py`, `lag.py`, `sim/launch.py`, `sim/push.py`, `run_h7.py`, `run_n7.py`, `tests/`, `CORE_REQUESTS.md`, `CHECKPOINTS.md`) and `runs/covariance/`.
-- **Does not build** single-unit coupling estimates (owned by `coupling`).
-- **Results:** arms `primary` (H7) and `n7`, kinds `data` and `sim`.
-
-## 10. Deviations
-
-None yet.
+- `results.json` + `per_session.csv` / `per_seed.csv` for data and sim; `R(W)` and degradation tables.
+- Compute: data CPU under ~3 h wall on 16 workers; sim uses shared cohort or ~27 min/seed (README §6.1); disk under 10 GB.
+- Milestones: (1) setup one session **[checkpoint]**; (2) H7 on all dev **[checkpoint]**; (3) sim write-in pilot → lock sim statistic → seeds 0–19 **[checkpoint]**; (4) optional N7 + plan lock **[checkpoint]**; (5) one test run **[checkpoint]**.
+- Analysis plan (section fill-in before test): not locked. Ownership: does **not** build single-unit coupling. Arms: `primary` (H7), `n7`. Deviations: none yet.

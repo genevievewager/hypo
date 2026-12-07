@@ -9,8 +9,8 @@ from core.disk import require_free_space
 
 
 def test_logger_writes_files(tmp_path):
-    lg = RunLogger("prediction", run_id="r1", root=tmp_path, config={"a": 1}, seed=3)
-    assert lg.dir == tmp_path / "prediction" / "r1"
+    lg = RunLogger("covariance", run_id="r1", root=tmp_path, config={"a": 1}, seed=3)
+    assert lg.dir == tmp_path / "covariance" / "r1"
     lg.log("hello")
     lg.metrics(step=0, loss=np.float32(1.5))
     lg.metrics(step=1, loss=1.0)
@@ -23,16 +23,16 @@ def test_logger_writes_files(tmp_path):
 
 
 def test_logger_refuses_existing_run_and_low_disk(tmp_path):
-    RunLogger("prediction", run_id="r1", root=tmp_path)
+    RunLogger("covariance", run_id="r1", root=tmp_path)
     with pytest.raises(FileExistsError):
-        RunLogger("prediction", run_id="r1", root=tmp_path)
+        RunLogger("covariance", run_id="r1", root=tmp_path)
     with pytest.raises(OSError):
         require_free_space(tmp_path, 1e9)
 
 
 def test_seed_reproducible(tmp_path):
-    a = start_run("context", seed=5, run_id="a", root=tmp_path).rng.random(3)
-    b = start_run("context", seed=5, run_id="b", root=tmp_path).rng.random(3)
+    a = start_run("sparse", seed=5, run_id="a", root=tmp_path).rng.random(3)
+    b = start_run("sparse", seed=5, run_id="b", root=tmp_path).rng.random(3)
     assert np.allclose(a, b)
     assert np.allclose(seed_everything(1).random(2), seed_everything(1).random(2))
 

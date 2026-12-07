@@ -7,13 +7,13 @@ import pytest
 from core.results import PER_UNIT_COLUMNS, load_results, validate_results, write_results
 
 VALID = {
-    "schema_version": "results-v1", "hypothesis": "prediction", "arm": "primary", "kind": "data", "split": "test",
+    "schema_version": "results-v1", "hypothesis": "covariance", "arm": "primary", "kind": "data", "split": "test",
     "run_id": "primary-data-test-20261220-0900", "git_hash": "abc", "spec_commit": "def",
     "split_version": "split-v1", "unit_rule_version": "units-v1", "unit_filter": "default", "seeds": [0],
     "sessions": ["s1", "s2"], "n_sessions": 2, "n_animals": 1, "n_units_total": 300,
-    "statistic": {"name": "delta_bps", "units": "bits/spike", "direction": "greater", "estimate": 0.02,
-                  "ci95": [0.01, 0.03], "ci90": [0.012, 0.028], "p_one_sided": 0.01, "sesoi": 0.01,
-                  "aggregation": "animal-weighted mean", "n_animals_predicted_sign": 1},
+    "statistic": {"name": "R_1s_excess_reliability", "units": "correlation", "direction": "greater",
+                  "estimate": 0.15, "ci95": [0.10, 0.20], "ci90": [0.11, 0.19], "p_one_sided": 0.01,
+                  "sesoi": 0.10, "aggregation": "animal-weighted mean", "n_animals_predicted_sign": 1},
     "effect_size": {"name": "ratio", "estimate": 1.1, "ci95": [1.0, 1.2]},
     "control": {"name": "A' vs A", "estimate": 0.0, "ci95": [-0.01, 0.01], "passed": True},
     "decision": "supported", "per_unit_of_analysis": "per_session.csv", "deviations": [],
@@ -34,7 +34,7 @@ def test_valid_example_passes():
 @pytest.mark.parametrize("bad", [
     _mod(spec_commit=None),
     _mod(split="dev", run_id="primary-data-dev-x"),
-    _mod(arm="n4"),
+    _mod(arm="n8"),
     _mod(kind="sim"),
     _mod(run_id="primary-data-20261220"),
     _mod(n_sessions=3),
@@ -51,7 +51,7 @@ def test_invalid_examples_fail(bad):
 
 def test_dev_and_sim_variants():
     assert validate_results(_mod(split="dev", run_id="primary-data-dev-1", decision="exploratory", spec_commit=None)) == []
-    assert validate_results(_mod(arm="n8", kind="sim", split="sim", run_id="n8-sim-sim-1", sessions=[], n_sessions=0)) == []
+    assert validate_results(_mod(arm="n7", kind="sim", split="sim", run_id="n7-sim-sim-1", sessions=[], n_sessions=0)) == []
 
 
 def test_write_and_load(tmp_path):
