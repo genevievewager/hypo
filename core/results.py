@@ -10,11 +10,11 @@ from typing import Any
 import pandas as pd
 
 SCHEMA_VERSION = "results-v1"
-HYPOTHESES = ("covariance", "coupling", "sparse", "behavior-linked")
+HYPOTHESES = ("covariance", "coupling", "rarity", "behavior-linked")
 ARMS = {
     "covariance": ("primary", "n7"),
     "coupling": ("primary", "n6"),
-    "sparse": ("primary", "adapt_bound"),
+    "rarity": ("primary", "adapt_bound"),
     "behavior-linked": ("primary", "context"),
 }
 KINDS = ("data", "sim")

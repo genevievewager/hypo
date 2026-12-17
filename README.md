@@ -1,6 +1,6 @@
 # hypo
 
-Shared core for the **locked four** hypothesis agents (`covariance`, `coupling`, `sparse`, `behavior-linked`). Specs and shared protocol: `docs/specs/` (start with `docs/specs/README.md`). Historical selection notes: `docs/hypothesis-selection-v2.md` / `docs/hypothesis-selection.md` (superseded as the peer set). Archived demoted peers: `docs/specs/archive/`.
+Shared core for the **locked four** hypothesis agents (`covariance`, `coupling`, `rarity`, `behavior-linked`). Specs and shared protocol: `docs/specs/` (start with `docs/specs/README.md`). Historical selection notes: `docs/hypothesis-selection-v2.md` / `docs/hypothesis-selection.md` (superseded as the peer set). Archived demoted peers: `docs/specs/archive/`.
 
 ## Layout
 - `core/` shared code: `config` (+ `config.yaml`), `data` (read-only session adapter), `metrics`, `runlog` (run logger and `start_run`), `seed` (`seed_everything`, `limit_gpu`), `disk`, `splits` (shared dev/test session split, room epochs, within-epoch folds, unit-selection rule), `model` (GPU-capped launcher for the simulator scripts, network classes, checkpoint/replay/activation loaders, frozen replay), `noise` (shared spikes-from-h recipe), `units` (duplicate-unit audit), `results` (results.json schema validator and writer). Hypothesis agents import it and must not edit it.

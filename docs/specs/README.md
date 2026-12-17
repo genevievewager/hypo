@@ -1,16 +1,18 @@
 # Shared protocol for the four locked hypothesis agents
 
-**LOCKED FOUR (2026-12-07):** [`covariance`](covariance.md), [`coupling`](coupling.md), [`sparse`](sparse.md), [`behavior-linked`](behavior-linked.md).
+**LOCKED FOUR (2026-12-07; specs revised 2026-12-17):** [`covariance`](covariance.md), [`coupling`](coupling.md), [`rarity`](rarity.md), [`behavior-linked`](behavior-linked.md).
 
 Project-store lock: coordinator `docs/hypothesis-direction-revision.md`. PhD framing: `docs/phd-proposal-suggestions.md`. VTA↔sim write-in: coordinator `docs/four-hypotheses-sim-vta.md`. Data facts: `docs/data-notes.md`. Historical selection: `docs/hypothesis-selection-v2.md` (superseded as the peer set).
 
-**Not peer science (archived):** [`archive/transitions.md`](archive/transitions.md) (dropped), [`archive/prediction.md`](archive/prediction.md) (Aim 1 / methods only), [`archive/context.md`](archive/context.md) (folded into `behavior-linked`). Fail-only `adapt_bound` lives under `sparse` as a secondary contrast only.
+**Not peer science (archived):** [`archive/transitions.md`](archive/transitions.md) (dropped), [`archive/prediction.md`](archive/prediction.md) (Aim 1 / methods only), [`archive/context.md`](archive/context.md) (folded into `behavior-linked`). Fail-only `adapt_bound` lives under `rarity` (formerly `sparse`) as a secondary contrast only.
+
+**Naming.** The hypothesis formerly called `sparse` is now **`rarity`** everywhere (spec, `hypotheses/rarity/`, branch `hyp/rarity`, results id).
 
 Status: **draft for user review.** No hypothesis code exists yet. Agents start only after the user approves the specs and the pre-launch items in section 10. **Do not** start the 20-seed cohort or launch coding agents until explicitly approved.
 
 ## 1. Branches and file ownership
 
-- One branch per hypothesis, `hyp/<word>`, created from `main` by that agent (`covariance`, `coupling`, `sparse`, `behavior-linked`). Agents never push to `main` or to another agent's branch. The coordinator merges to `main` after the user signs off a checkpoint. (Spec-only edits on `main` are allowed when the user authorises them.)
+- One branch per hypothesis, `hyp/<word>`, created from `main` by that agent (`covariance`, `coupling`, `rarity`, `behavior-linked`). Agents never push to `main` or to another agent's branch. The coordinator merges to `main` after the user signs off a checkpoint. (Spec-only edits on `main` are allowed when the user authorises them.)
 - An agent writes only under `hypotheses/<word>/` (code, configs, its `CORE_REQUESTS.md`, its notes) and `runs/<word>/` (outputs; gitignored). The one exception is its own spec, `docs/specs/<word>.md`, where it fills in the analysis plan and the "Deviations" section.
 - No edits to `core/` (except via accepted `CORE_REQUESTS.md`), `tests/` (except new tests under `hypotheses/<word>/tests/`), `external/`, other `hypotheses/*`, other specs, or root `README.md`.
 - `external/spatial_predictive_RL` (commit `64fd0b7`) is read-only. Run its scripts through `core.model.run_model_script` and load their outputs with `core.model` (section 6). Copy simulator code into `hypotheses/<word>/sim/` only to extend it (e.g. goal-probe for `behavior-linked`), with a header naming the source file and commit. Never edit the clone.
@@ -115,7 +117,7 @@ Write it with `core.results.write_results(run_dir, results, per_unit_table)`, wh
 - **Launching.** The scripts parse arguments and train at import and do not cap GPU memory. Use `core.model.run_model_script("v11" | "relocation" | "extinction", args, output_dir=runs/<word>/<run-id>/model, run_name=f"seed{k}", gpu=<assigned>, memory_fraction=...)`: it runs the script in a subprocess on one GPU under `limit_gpu`, writes a timestamped `model_log.txt` (ending with the peak GPU memory), and returns the exit code and wall time. Build argument lists with `core.model.with_args(FIG2_BASE, seed=k, rnn_rl_lr=0, ...)`. To compare post-RL weights with the replay, set `--checkpoint_every` to a divisor of `--max_episodes` so that `checkpoints/phase2_ep_<max_episodes>.pt` is saved (`FIG2_BASE` uses 2000, which saves none).
 - **Reading runs.** `core.model.load_checkpoint`, `load_replay_trajectory`, `load_activations`, `load_behavior`, and `frozen_replay(rnn, obs, act_idx)` (batched over trajectories), so agents never copy the network classes or import the scripts.
 - **Noise-added activity ("spikes from h").** `core.noise.spikes_from_h(h, rng, rate_pool_hz=core.noise.dev_rate_pool(), sigma_g=...)` (version `noise-v1`). Model step = one 50 ms bin. For unit i, scale `h_i` so its mean rate equals a rate drawn (seeded) from the dev-session HF unit rate distribution, then `counts ~ Poisson(g_t * rate_i(t) * 0.05)`, with shared gain `g_t = exp(sigma_g * z_t - sigma_g^2 / 2)` and `z_t` a unit-variance AR(1) with time constant 20 steps. Default `sigma_g = 0.2`; `sigma_g = 0` is the independent-noise case. Units silent on the whole trajectory are dropped. All four hypotheses use this recipe so model effect sizes are comparable.
-- **GPU.** One GPU per agent, total memory cap 0.4 of that GPU summed over the agent's concurrent processes (e.g. four processes at 0.1). Proposed assignment: GPU 0 for `covariance`, `coupling`; GPU 1 for `sparse`, `behavior-linked`. Another user's jobs share both GPUs; never touch processes you did not start. Measured peak use is 0.13 GB for a model run and 0.18 GB for in-process replay (section 6.1), so 0.1 per process (about 4.9 GB) is ample.
+- **GPU.** One GPU per agent, total memory cap 0.4 of that GPU summed over the agent's concurrent processes (e.g. four processes at 0.1). Proposed assignment: GPU 0 for `covariance`, `coupling`; GPU 1 for `rarity`, `behavior-linked`. Another user's jobs share both GPUs; never touch processes you did not start. Measured peak use is 0.13 GB for a model run and 0.18 GB for in-process replay (section 6.1), so 0.1 per process (about 4.9 GB) is ample.
 - **CPU.** The machine is shared. Cap threads: `run_model_script` sets 4 by default; in-process code calls `torch.set_num_threads(4)`. At most 32 CPU threads per agent in total (e.g. 8 worker processes x 4 threads), and at most 4 concurrent model runs per agent.
 
 ### 6.1 Measured model cost
@@ -154,10 +156,10 @@ Every spec ends with ordered milestones. At each one marked **[checkpoint]**, th
 
 | Agent | Owns | Must not build |
 |---|---|---|
-| `covariance` | Two-ensemble residual covariance / correlation; optional lead/lag (N7); rate-matched bidirectional write-in | Single-unit coupling |
-| `coupling` | Population and pairwise coupling; matched cell sets; selectivity and spillover (N6) | Ensemble covariance |
-| `sparse` | Graded spontaneous-occupancy learnability; secondary synthetic `adapt_bound` fail | Prediction/LDS methods; peer invent-bound hyp |
-| `behavior-linked` | Speed-control behavioral arm; folded state-dependent (`context`) targets and manifolds | Transitions / natural-order; standalone peer `context` |
+| `covariance` | Residual correlation of place-field ensemble pairs (partial overlap; aligned pairs separated, less-aligned merged); optional lead/lag (N7); rate-matched bidirectional write-in | Single-unit coupling |
+| `coupling` | Single-cell hit success; population and pairwise coupling; matched cell sets; specificity and spillover among successful hits (N6) | Ensemble covariance |
+| `rarity` | Graded spontaneous-occupancy learnability (units or groups); whole-population tracking; secondary synthetic `adapt_bound` fail | Prediction/LDS methods; peer invent-bound hyp |
+| `behavior-linked` | Speed-control behavioral arm; separate neural / behavioral / occupancy outcomes; folded state-dependent (`context`) targets and manifolds | Transitions / natural-order; standalone peer `context` |
 
 **Methods only (not an agent peer):** causal LDS vs static next-bin prediction — see [`archive/prediction.md`](archive/prediction.md). May be shared Aim 1 infrastructure later; do not launch as a fifth science agent under this lock.
 
@@ -168,3 +170,8 @@ Every spec ends with ordered milestones. At each one marked **[checkpoint]**, th
 3. Open: the shared base cohort (`FIG2_BASE`, seeds 0-19) is **not** trained yet. **Do not start** until the user explicitly approves.
 4. Create the four branches only when each agent starts (not before).
 5. Done (this revision): specs remapped to the locked four; demoted peers archived.
+
+## 11. Run order (simulation)
+
+1. **`covariance` runs first in simulation.** Its feasibility gate (criterion fires often enough; residual signal repeatable above shuffle) and write-in pilot come before the other three start sim work.
+2. The other three (`coupling`, `rarity`, `behavior-linked`) follow after the covariance sim pilot checkpoint, in an order the coordinator sets. Branches are created and the 20-seed cohort started only on explicit user approval (section 10, item 3).

@@ -54,6 +54,12 @@ def test_dev_and_sim_variants():
     assert validate_results(_mod(arm="n7", kind="sim", split="sim", run_id="n7-sim-sim-1", sessions=[], n_sessions=0)) == []
 
 
+def test_rarity_replaces_sparse():
+    assert validate_results(_mod(hypothesis="rarity", arm="adapt_bound")) == []
+    assert validate_results(_mod(hypothesis="rarity", arm="primary")) == []
+    assert validate_results(_mod(hypothesis="sparse"))
+
+
 def test_write_and_load(tmp_path):
     per = pd.DataFrame([{c: 0 for c in PER_UNIT_COLUMNS}])
     p = write_results(tmp_path, VALID, per)

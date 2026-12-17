@@ -1,4 +1,4 @@
-> **DEPRECATED as peer science (2026-12-07).** Not one of the LOCKED FOUR (`covariance`, `coupling`, `sparse`, `behavior-linked`). Kept for history only.
+> **DEPRECATED as peer science (2026-12-07).** Not one of the LOCKED FOUR (`covariance`, `coupling`, `rarity`, `behavior-linked`). Kept for history only.
 > Folded into peer hyp `behavior-linked` (state-dependent arm alongside `speed_control`). Active spec: `../behavior-linked.md`. See `docs/hypothesis-direction-revision.md`.
 
 # Spec: `context` (N1)

@@ -1,6 +1,6 @@
 # Spec: `behavior-linked` (`speed_control` + folded `context`)
 
-Status: draft for user review (LOCKED FOUR, 2026-12-07). Shared rules: [README](README.md). Branch `hyp/behavior-linked`; code `hypotheses/behavior-linked/`; outputs `runs/behavior-linked/`. Project-store lock: `docs/hypothesis-direction-revision.md`. Outcome hierarchy: Project store `docs/phd-proposal-suggestions.md` §5. Hippo offline speed readout: Project store `internal/hippo-speed-decoder-findings.md`. VTA↔sim mapping: Project store `docs/four-hypotheses-sim-vta.md`.
+Status: draft for user review (LOCKED FOUR, 2026-12-07; revised 2026-12-17 with user decisions). Shared rules: [README](README.md). Branch `hyp/behavior-linked`; code `hypotheses/behavior-linked/`; outputs `runs/behavior-linked/`. Project-store lock: `docs/hypothesis-direction-revision.md`. Earlier outcome hierarchy (superseded by the three separate outcomes below): Project store `docs/phd-proposal-suggestions.md` §5. Hippo offline speed readout: Project store `internal/hippo-speed-decoder-findings.md`. VTA↔sim mapping: Project store `docs/four-hypotheses-sim-vta.md`.
 
 Archived peer claim for the state arm alone: [`archive/context.md`](archive/context.md) (DEPRECATED as peer; content folded here).
 
@@ -10,11 +10,17 @@ Archived peer claim for the state arm alone: [`archive/context.md`](archive/cont
 
 **State arm (folded `context`, same idea).** The **same** behavior-representing target is easy only inside the **current state’s dominant signals**: learnable in the aligned behavioral state, hard in the misaligned state, at matched spontaneous hit rates.
 
-**Outcome hierarchy (pre-register; always report both):**
+**Reward goes on the behavior representation itself.** VTA stimulation (real) and controller reward (sim) are delivered when the **behavior-representing pattern** (e.g. the slow class) is expressed, **never on spillover** (change in other units).
 
-1. **Primary:** behavioral speed shift (more time in the slow regime vs yoked / shuffled-contingency / arousal–position controls).
-2. **Secondary:** neural / decoder hit-rate under frozen evaluation mappings.
-3. **Divergence rule:** neural↑ + behavior flat → neural operant success only — **do not** claim speed control. Behavior↑ without neural↑ → contingency leak until controls clear it. Both↑ with controls → full `speed_control` support.
+**Three separate, labeled outcomes (pre-register; always report all three, never merged into one score):**
+
+1. **Neural change (N).** Change in neural / decoder hit-rate of the rewarded pattern under a frozen evaluation mapping.
+2. **Behavioral change (B).** Change in behavior (time in the slow regime / speed distribution) vs yoked / shuffled-contingency / arousal–position controls. This is the claim-level outcome for `speed_control`.
+3. **Representation occupancy (O).** Occupancy of the rewarded representation (fraction of 1 s windows in which the pattern is expressed, held-out), **always recorded**, per epoch across the experiment, alongside whole-population rate and residual-correlation tracking as in [`rarity`](rarity.md).
+
+These three **may depend on each other** (for example, an animal that slows down will visit the slow representation more, so B can raise O without any neural learning; a rise in N can raise O). Each has its own statistic and CI. To keep dependence visible, O and N are also reported **stratified by actual speed** (matched speed bins), so a behavior-driven change in occupancy is separable from a change at matched behavior.
+
+**Reading the three together (interpretation, not a merged statistic).** N↑ + B flat → neural operant success only; do **not** claim speed control. B↑ without N↑ → contingency leak until controls clear it. N↑ and B↑ with controls → full `speed_control` support. O is always reported so either of these readings can be checked against how often the representation was actually expressed.
 
 **What this is not.** Not transitions/natural-order BCI; not “enrich information” via decoder accuracy alone; not a room-remap context hyp (single-arena behavioral state).
 
@@ -26,6 +32,7 @@ Archived peer claim for the state arm alone: [`archive/context.md`](archive/cont
 - **Units.** Default `UnitRule` + `dups-v1`.
 - **Labels.** Extreme slow vs fast from speed `V` (epoch percentiles or fixed cuts locked on dev; align with hippo package cuts where comparable). Middles unlabeled for offline scoring; online “forced” labeling is a decoder design choice, not a claim that the animal was forced.
 - **Readout.** Causal population features (50–250 ms windows); logistic (or equivalent) slow-vs-fast decoder; report balanced accuracy on extremes and confidence-gate curves. Continuous speed regression reported as a negative control (expected weak).
+- **Gating rule (general pattern).** Reward is gated on **confident decoder extremes**: a window counts as a hit only when the decoder's posterior for the slow class (or fast class, for the reverse control) is above a confidence cut; mid-confidence windows are abstained (no reward, not labeled). Gating on confident slow vs fast extremes is accepted here. The same pattern applies to **any behavioral representation** (e.g. head-direction sector, a place group, a state): (1) define the behavioral extremes on dev, (2) fit a frozen causal decoder, (3) set a confidence cut and abstain band on dev, (4) log gate coverage (fraction of windows rewarded or abstained) and hit precision, (5) keep the gate frozen through closed-loop evaluation. Document gate cut, abstain band, coverage and precision for every use.
 - **Deliverable.** Frozen decoder / confidence gate for closed-loop; spontaneous hit rates for slow-class patterns; **no** claim of behavioral control from offline accuracy alone.
 
 ### State-dependent arm (folded context)
@@ -41,7 +48,7 @@ Archived peer claim for the state arm alone: [`archive/context.md`](archive/cont
 **Doable?** Partially to yes, with clear limits.
 
 - **State / learnability arm:** Yes — reuse the archived `context` design: free exploration vs goal-directed episodes, manifold alignment → input- or reward-learnability. The model has **no explicit locomotion speed**; free vs goal-directed is the **analogue** of running vs slow, not the same variable.
-- **Speed-control arm:** Only as a **proxy**. The base RatInABox agent has speed-like motion statistics, but there is no validated “neural slow class → agent slows” closed loop in hypo today. Implementable path: define a slow-like neural pattern from activity during low-speed trajectory segments; deliver contingent reward when that pattern hits; test whether post-learning occupancy shifts toward slower movement — **if** the environment and controller allow speed to vary under reward. If not, report the arm as **neural hit-rate only** in sim and reserve behavioral speed for the animal experiment.
+- **Speed-control arm:** Only as a **proxy**. The base RatInABox agent has speed-like motion statistics, but there is no validated “neural slow class → agent slows” closed loop in hypo today. Implementable path: define a slow-like neural pattern from activity during low-speed trajectory segments; deliver contingent reward when that pattern hits; test whether post-learning occupancy shifts toward slower movement — **if** the environment and controller allow speed to vary under reward. If not, report the arm as **neural hit-rate only** in sim and reserve behavioral speed for the animal experiment. **Open:** default for the sim speed arm is neural-only; add the proxy only if the environment allows speed to vary under reward (to be settled at the sim pilot).
 
 ### VTA write-in mapping (preferred)
 
@@ -70,26 +77,28 @@ Real: VTA stim (electrical or optogenetic) when the slow-class (or state-aligned
 |---|---|
 | Yoked / shuffled contingency; arousal–position controls | Behavior shift without neural contingency |
 | Frozen decoder evaluation | Avoid decoder drift masquerading as learning |
-| Confidence gate / abstain | Forced mid-speed labels |
+| Confidence gate / abstain (documented cut, coverage, precision) | Forced mid-speed labels |
 | Position × heading matching (state arm) | Occupancy confounds |
 | Time-separated same-state `D` noise floor | Drift vs true state difference |
 | Gain / variance normalisation | Running gain-only manifold change |
 | `rnn_rl_lr = 0` | No DA-like map write-in |
 | Reverse contingency (reward neural-fast) | Specificity of slow claim |
-| Pre-registered divergence rule | Neural-only vs full speed control |
+| Three separate outcomes (N, B, O) with stratification by actual speed; pre-registered reading rule | Neural-only vs full speed control; behavior-driven occupancy |
+| Reward on the representation only, never on spillover | Keeps contingency on the behavior pattern itself |
 
 ## Primary outcomes
 
-- **Animal / claim-level primary.** Behavioral speed shift under neural-slow contingency (with controls).
-- **Secondary.** Neural / decoder hit-rate change (frozen mapping).
+- **Behavioral change (B), claim-level for `speed_control`.** Behavioral speed shift (more time in the slow regime) under neural-slow contingency, with controls.
+- **Neural change (N), reported separately.** Neural / decoder hit-rate change of the rewarded pattern (frozen mapping).
+- **Representation occupancy (O), always recorded.** Occupancy of the rewarded representation per epoch (held-out 1 s windows), also stratified by actual speed; plus whole-population rate and residual-correlation tracking. N, B and O are separately labeled and never merged; dependence among them is noted in the report.
 - **State arm.** Same target learnable in aligned state, hard in misaligned state (hit-rate or learnability gap), predicted by state-specific alignment better than pooled alignment.
 - **Offline.** Slow/fast extremes decoding quality (design); `Delta` manifold difference SESOI 0.05; candidate target counts.
-- **Sim.** State-arm Spearman SESOI 0.20; speed-proxy: pre-register whether behavioral speed in sim is in scope or neural-only.
-- **Falsify speed claim** if behavior does not shift under controls (even if neural hit-rate rises — report neural-only). **Falsify state arm** if `Delta` CI below SESOI offline, or sim alignment–learnability link CI below 0.20.
+- **Sim.** State-arm Spearman SESOI 0.20; speed-proxy: default is **neural-only** (N and O in sim; B not claimed). A behavioral-speed proxy is added **only if the environment allows speed to vary under reward**; whether it does is an **open item** to resolve at the sim pilot and pre-register.
+- **Falsify speed claim** if behavior does not shift under controls (even if N rises — report neural-only). **Falsify state arm** if `Delta` CI below SESOI offline, or sim alignment–learnability link CI below 0.20.
 
 ## Deliverables, compute, milestones
 
 - `results.json`, decoder summaries, per-session `Delta` and target tables, per-seed sim curves.
 - Compute: data CPU under ~2–3 h wall; sim goal-probe ~200–250 s/seed plus reward loops (measure at pilot). Disk under 5–10 GB beyond shared cohort.
-- Milestones: (1) decoder + state split port checks **[checkpoint]**; (2) offline speed readout + `Delta` on dev **[checkpoint]**; (3) sim write-in pilot, lock stats **[checkpoint]**; (4) plan lock (include divergence rule) **[checkpoint]**; (5) test **[checkpoint]**.
-- Analysis plan: not locked. Arms: `primary` (`speed_control`), `context` (folded state arm). Deviations: none yet.
+- Milestones: (1) decoder + state split port checks **[checkpoint]**; (2) offline speed readout + `Delta` on dev **[checkpoint]**; (3) sim write-in pilot, lock stats **[checkpoint]**; (4) plan lock (include the N / B / O reading rule and gate documentation) **[checkpoint]**; (5) test **[checkpoint]**.
+- Analysis plan: not locked. Arms: `primary` (`speed_control`), `context` (folded state arm). Deviations: none yet. Open: whether sim can support a speed proxy (default neural-only).

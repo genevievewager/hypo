@@ -1,4 +1,4 @@
-> **DEPRECATED as peer science (2026-12-07).** Not one of the LOCKED FOUR (`covariance`, `coupling`, `sparse`, `behavior-linked`). Kept for history only.
+> **DEPRECATED as peer science (2026-12-07).** Not one of the LOCKED FOUR (`covariance`, `coupling`, `rarity`, `behavior-linked`). Kept for history only.
 > Demoted to Aim 1 / methods only (causal LDS vs static). Not a peer science chapter. See `docs/hypothesis-direction-revision.md`.
 
 # Spec: `prediction` (H8, secondary arm N8)
